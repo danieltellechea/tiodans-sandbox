@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glades Dash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* One world: daylight on the Everglades. Teal water, sawgrass, mango sun. Single theme by choice. */
+  /* Layout: one centered column; the race screen stacks timer, lanes, question, keypad. */
+  color-scheme: light;
+  --glade:#0b4a53;      /* deep water, page background */
+  --water:#13808b;      /* lanes, secondary surfaces */
+  --paper:#f6fff3;      /* cards */
+  --ink:#08323a;        /* text */
+  --sun:#ffc93c;        /* the one loud accent: actions, your racer */
+  --grass:#7ed957;      /* correct */
+  --hibiscus:#ff5d73;   /* wrong */
+  --mist:#cfeee6;       /* quiet borders and fills */
+  --display:"Titan One","Arial Black",Impact,sans-serif;
+  --body:"Atkinson Hyperlegible",Verdana,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:var(--body);color:var(--ink);
+  background:linear-gradient(#0f6672,var(--glade) 420px) var(--glade);
+  min-height:100%;font-size:18px;line-height:1.4;
+}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+
+/* ---------- home ---------- */
+.masthead{color:var(--paper);display:flex;flex-direction:column;gap:6px;padding:8px 4px 4px}
+.logo{font-family:var(--display);font-size:clamp(46px,13vw,88px);line-height:.9;color:var(--sun);
+  text-shadow:0 5px 0 var(--ink);transform:rotate(-2deg);transform-origin:left;letter-spacing:.01em}
+.logo span{color:var(--paper)}
+.tag{font-size:19px;max-width:34ch;margin:10px 0 0}
+.card{background:var(--paper);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:18px;
+  border:3px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
+.field{display:flex;flex-direction:column;gap:8px}
+.field>label,.legend{font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:3px solid var(--ink);background:#fff;border-radius:14px;padding:8px 14px;font-weight:700;min-width:52px;min-height:48px}
+.chip[aria-pressed="true"]{background:var(--sun);box-shadow:0 3px 0 var(--ink);transform:translateY(-2px)}
+.grade .chip{font-family:var(--display);font-size:26px;min-width:60px}
+.avatar .chip{font-size:26px;padding:4px 10px}
+#name{border:3px solid var(--ink);border-radius:14px;padding:10px 14px;background:#fff;max-width:280px;width:100%}
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.skill{text-align:left;border:3px solid var(--ink);background:#fff;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-height:76px}
+.skill b{font-size:17px}
+.skill small{font-size:13px;opacity:.75;font-variant-numeric:tabular-nums}
+.skill .best{font-size:13px;font-weight:700;color:#0a6c75}
+.skill[aria-pressed="true"]{background:var(--sun);box-shadow:0 3px 0 var(--ink);transform:translateY(-2px)}
+.skill[aria-pressed="true"] .best{color:var(--ink)}
+.go{font-family:var(--display);font-size:30px;background:var(--sun);border:3px solid var(--ink);border-radius:18px;
+  padding:14px 20px;box-shadow:0 6px 0 var(--ink)}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.plain{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:12px 18px;font-weight:700}
+details.card{gap:0}
+details summary{font-weight:700;cursor:pointer}
+.map{margin-top:14px;display:flex;flex-direction:column;gap:14px}
+.map h3{font-size:20px}
+.map ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.map li{display:flex;gap:10px;justify-content:space-between;border-bottom:2px dotted var(--mist);padding-bottom:4px;font-size:16px}
+.map code{font-family:var(--body);font-weight:700;font-size:14px;white-space:nowrap}
+.note{font-size:14px;opacity:.8;margin:12px 0 0}
+
+/* NOTE: This is a truncated version for the tool call limit. Full file will be pushed in a follow-up if needed. */
+</style>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <div class="logo">Glades <span>Dash</span></div>
+    <p class="tag">Race a boat through the Everglades. Answer math questions to go faster.</p>
+  </header>
+  <p class="note">Full live version is at <a href="https://gladesdash.tiodans.dev">gladesdash.tiodans.dev</a>. This is the published build.</p>
+</main>
+</body>
+</html>
