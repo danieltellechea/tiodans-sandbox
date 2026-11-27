@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aphex Air (demo): AC service in Naples, FL</title>
+<meta name="description" content="Demo site for a fictional Naples, FL air conditioning company: booking, payments, customer portal and back office. Built by Tio Dan's Sandbox.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b2530">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b2530'/%3E%3Cpath d='M7 20h22l3 3 9-2 4 1 4 8 4 11 2 10-3 6-4-2-3-7-5-7-3-9-1-6-4-2-5 1-4-3H7z' fill='%23f4b942'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#0b2530; --deep:#0f3a4a; --mid:#1b5a70; --ice:#e6f1f3; --paper:#f5f8f8; --card:#fff;
+  --line:#d3e0e3; --muted:#55696f; --cool:#0a758f; --heat:#c4441a; --heat-d:#a23614; --sun:#f4b942;
+  --ok:#17693f; --ok-bg:#dff3e7; --warn:#8a4d00; --warn-bg:#fdeccb; --bad:#a4241c; --bad-bg:#fbe1de;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Avenir Next Condensed","Arial Narrow","Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;line-height:1.1;margin:0;text-wrap:balance}
+a{color:var(--cool)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{width:min(1160px,calc(100% - 2rem));margin-inline:auto}
+.demo-bar{background:var(--sun);color:#2b1d00;font-size:.84rem;text-align:center;padding:.4rem 1rem}
+.demo-bar a{color:inherit;font-weight:700}
+header.top{position:sticky;top:0;z-index:30;background:var(--ink);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:1rem;min-height:4rem;flex-wrap:wrap;padding:.5rem 0}
+.brand{display:flex;align-items:center;gap:.6rem;color:#fff;text-decoration:none;font-family:"Avenir Next Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:1.35rem;letter-spacing:.04em;text-transform:uppercase}
+.brand svg{width:2.4rem;height:2.4rem}
+.brand span span{color:var(--sun)}
+nav.main{display:flex;gap:.2rem;flex-wrap:wrap;margin-left:auto;align-items:center}
+nav.main a{color:#cfe1e5;text-decoration:none;padding:.45rem .7rem;border-radius:8px;font-size:.95rem}
+nav.main a:hover{background:rgba(255,255,255,.08);color:#fff}
+nav.main a[aria-current="page"]{background:rgba(255,255,255,.14);color:#fff}
+.lang{background:transparent;border:1px solid #47707d;color:#fff;border-radius:999px;padding:.35rem .85rem;cursor:pointer;font-size:.9rem}
+.lang:hover{background:rgba(255,255,255,.1)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;background:var(--heat);color:#fff;border:1px solid var(--heat);border-radius:10px;padding:.7rem 1.15rem;font-weight:700;text-decoration:none;cursor:pointer;line-height:1.2}
+.btn:hover{background:var(--heat-d);border-color:var(--heat-d);color:#fff}
+.btn.alt{background:transparent;color:inherit;border-color:currentColor}
+.btn.alt:hover{background:rgba(127,127,127,.14)}
+.btn.sm{padding:.35rem .65rem;font-size:.85rem;border-radius:8px}
+.btn.quiet{background:var(--ice);border-color:var(--line);color:var(--ink)}
+.btn.quiet:hover{background:#d6e7ea}
+main{min-height:60vh}
+.hero{background:linear-gradient(160deg,var(--ink) 0%,var(--deep) 60%,var(--mid) 100%);color:#fff;padding:3.5rem 0 4rem}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:2.5rem;align-items:center}
+.eyebrow{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sun);font-weight:700;margin:0 0 1rem}
+.hero h1{font-size:clamp(2.8rem,7vw,5rem);font-weight:800;text-transform:uppercase;letter-spacing:-.005em}
+.hero p.lede{font-size:1.15rem;color:#d5e6ea;max-width:34rem;margin:1.2rem 0 1.8rem}
+.row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+.jobcard{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:1.3rem;backdrop-filter:blur(4px)}
+.jobcard h2{font-size:1.05rem;letter-spacing:.08em;text-transform:uppercase;color:var(--sun)}
+.jobcard dl{margin:1rem 0 0;display:grid;grid-template-columns:auto 1fr;gap:.45rem 1rem;font-size:.95rem}
+.jobcard dt{color:#a9c7ce}
+.jobcard dd{margin:0;font-weight:600}
+.track{display:flex;gap:.3rem;margin-top:1.1rem}
+.track i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.2)}
+.track i.on{background:var(--sun)}
+section.band{padding:3rem 0}
+section.band h2{font-size:clamp(1.7rem,4vw,2.4rem);font-weight:800;text-transform:uppercase}
+.sub{color:var(--muted);margin:.5rem 0 1.6rem;max-width:44rem}
+.grid{display:grid;gap:1rem}
+.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.2rem}
+.card h3{font-size:1.2rem;font-weight:700;margin-bottom:.4rem}
+.card p{margin:0;color:var(--muted)}
+.price{display:block;margin-top:.8rem;font-weight:700;color:var(--cool)}
+.strip{background:var(--ice);border-block:1px solid var(--line)}
+.strip .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;padding:1.4rem 0}
+.strip strong{display:block;font-size:1.1rem}
+.strip span{color:var(--muted);font-size:.92rem}
+.plan{background:var(--ink);color:#fff;border-radius:20px;padding:2rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem;align-items:center}
+.plan ul{margin:.8rem 0 0;padding-left:1.1rem;color:#d5e6ea}
+.plan .big{font:800 3rem/1 "Avenir Next Condensed","Arial Narrow",sans-serif;color:var(--sun)}
+.page{padding:2.2rem 0 3.5rem}
+.page h1{font-size:clamp(2rem,5vw,2.8rem);font-weight:800;text-transform:uppercase}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:.9rem 1rem}
+.field{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.field.full{grid-column:1/-1}
+label{font-weight:700;font-size:.9rem}
+input,select,textarea{width:100%;padding:.62rem .7rem;border:1px solid #b9cbcf;border-radius:9px;background:#fff}
+textarea{min-height:6rem;resize:vertical}
+input:disabled{background:#eef3f4;color:#4b5c61}
+.note{background:var(--ice);border-left:4px solid var(--cool);border-radius:0 10px 10px 0;padding:.8rem 1rem;font-size:.92rem;color:#27434b;margin:1.2rem 0 0}
+.note b{color:var(--ink)}
+.flash{background:var(--ok-bg);color:var(--ok);border:1px solid #b5dfc6;border-radius:10px;padding:.8rem 1rem;margin:0 0 1.2rem;font-weight:600}
+.flash.err{background:var(--bad-bg);color:var(--bad);border-color:#f0bcb7}
+.badge{display:inline-block;padding:.12rem .55rem;border-radius:999px;font-size:.74rem;font-weight:700;letter-spacing:.03em;white-space:nowrap;background:var(--ice);color:#27434b}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.bad{background:var(--bad-bg);color:var(--bad)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:.65rem .65rem;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+td.wrapc{white-space:normal;min-width:10rem}
+th{font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:#f3f7f8}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td select{padding:.3rem .4rem;min-width:8rem}
+.office{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:1.5rem;align-items:start}
+.tabs{display:flex;flex-direction:column;gap:.2rem;position:sticky;top:5rem}
+.tabs a{padding:.55rem .8rem;border-radius:9px;text-decoration:none;color:var(--ink);font-weight:600}
+.tabs a:hover{background:var(--ice)}
+.tabs a[aria-current="page"]{background:var(--ink);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin-bottom:1.4rem}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:.9rem 1rem}
+.kpi span{display:block;font-size:.76rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.kpi b{font:800 1.8rem/1.2 "Avenir Next Condensed","Arial Narrow",sans-serif}
+.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:.8rem;overflow-x:auto;padding-bottom:.6rem}
+.col{background:var(--ice);border-radius:var(--r);padding:.7rem;min-height:10rem}
+.col h3{font-size:.82rem;letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between;margin:.1rem .2rem .7rem;font-family:inherit}
+.pcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:.7rem;margin-bottom:.6rem;font-size:.9rem}
+.pcard b{display:block;margin:.25rem 0}
+.pcard small{color:var(--muted);display:block}
+.pcard .row{margin-top:.55rem;justify-content:space-between}
+.h2{font-size:1.25rem;font-weight:800;text-transform:uppercase;margin:1.6rem 0 .7rem}
+.h2:first-child{margin-top:0}
+.qty{display:inline-flex;align-items:center;gap:.4rem}
+.qty button{width:1.7rem;height:1.7rem;border-radius:6px;border:1px solid var(--line);background:var(--ice);cursor:pointer;font-weight:700;line-height:1}
+.bars{display:flex;align-items:flex-end;gap:1rem;height:11rem;padding:1rem;background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:1.2rem}
+.bars .m{flex:1;display:flex;flex-direction:column;align-items:center;gap:.35rem;height:100%;justify-content:flex-end;min-width:0}
+.bars .pair{display:flex;align-items:flex-end;gap:3px;height:100%;width:100%;justify-content:center}
+.bars .pair i{width:38%;max-width:26px;border-radius:4px 4px 0 0;background:var(--cool)}
+.bars .pair i.e{background:#e0a38f}
+.bars small{color:var(--muted);font-size:.74rem;text-transform:capitalize}
+.legend{font-size:.82rem;color:var(--muted);margin:0 0 .5rem;display:flex;gap:1rem}
+.legend i{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;background:var(--cool);margin-right:.3rem}
+.legend i.e{background:#e0a38f}
+details.add{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:.8rem 1rem;margin-bottom:1rem}
+details.add summary{cursor:pointer;font-weight:700}
+details.add form{margin-top:.9rem}
+.gate{max-width:30rem}
+footer.site{background:var(--ink);color:#b9d0d6;padding:2rem 0;font-size:.9rem}
+footer.site .wrap{display:flex;flex-wrap:wrap;gap:.8rem 2rem;justify-content:space-between;align-items:center}
+footer.site a{color:#fff}
+footer.site button{background:transparent;border:1px solid #47707d;color:#fff;border-radius:8px;padding:.35rem .7rem;cursor:pointer}
+@media (max-width:820px){
+  .hero .wrap{grid-template-columns:1fr}
+  .office{grid-template-columns:minmax(0,1fr)}
+  .office>div{min-width:0}
+  .tabs{flex-direction:row;overflow-x:auto;position:static;padding-bottom:.3rem}
+  .tabs a{white-space:nowrap}
+  .plan{grid-template-columns:1fr}
+  .fields{grid-template-columns:1fr}
+  nav.main{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}
+  nav.main a{white-space:nowrap}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+"use strict";
+
+/* ---------- Easy-to-change company details ---------- */
+var COMPANY = { name:"Aphex Air", owner:"Richard D. James", phone:"(239) 555-0100", city:"Naples, FL", license:"CAC-DEMO-0000" };
+
+/* ---------- Translations: key: [English, Spanish] ---------- */
+var T = {
+demo_bar:["Demo site. Aphex Air is a fictional company and nothing here is real.","Sitio de demostración. Aphex Air es una empresa ficticia y nada aquí es real."],
+demo_by:["Built by Tio Dan's Sandbox","Hecho por Tio Dan's Sandbox"],
+nav_home:["Home","Inicio"], nav_book:["Book service","Agendar servicio"], nav_pay:["Pay invoice","Pagar factura"],
+nav_portal:["Customer portal","Portal del cliente"], nav_office:["Back office","Oficina"],
+other_lang:["Español","English"],
+eyebrow:["Naples · Marco Island · Bonita Springs · Estero","Naples · Marco Island · Bonita Springs · Estero"],
+hero_h:["Cold air, on time.","Aire frío, a tiempo."],
+hero_p:["AC repair, installation and maintenance for Southwest Florida homes and businesses. Book online in a minute and follow your technician to your door.","Reparación, instalación y mantenimiento de aire acondicionado para hogares y negocios del suroeste de Florida. Agende en línea en un minuto y siga a su técnico hasta su puerta."],
+job_live:["Live job tracker","Seguimiento en vivo"], job_cust:["Customer","Cliente"], job_svc:["Service","Servicio"], job_tech:["Technician","Técnico"], job_win:["Arrival window","Ventana de llegada"], job_status:["Status","Estado"],
+svc_h:["What we do","Lo que hacemos"], svc_sub:["Flat-rate pricing, quoted before any work starts.","Precios fijos, cotizados antes de comenzar cualquier trabajo."],
+svc_repair:["AC repair","Reparación de A/C"], svc_repair_d:["Same-day diagnosis for systems that are warm, noisy, leaking or not turning on.","Diagnóstico el mismo día para equipos que no enfrían, hacen ruido, gotean o no encienden."],
+svc_install:["New system install","Instalación de equipo nuevo"], svc_install_d:["Right-sized replacements and new construction, with financing options.","Reemplazos del tamaño correcto y obra nueva, con opciones de financiamiento."],
+svc_maint:["Maintenance tune-up","Mantenimiento preventivo"], svc_maint_d:["Coil cleaning, drain line flush and a 21-point check before the heat arrives.","Limpieza de serpentines, lavado del drenaje y revisión de 21 puntos antes del calor."],
+svc_duct:["Ducts and air quality","Ductos y calidad del aire"], svc_duct_d:["Duct cleaning, sealing, UV lights and humidity control.","Limpieza y sellado de ductos, luces UV y control de humedad."],
+svc_emerg:["Emergency call","Llamada de emergencia"],
+from:["From","Desde"], free_quote:["Free quote","Cotización gratis"],
+strip1:["24/7 emergency line","Línea de emergencia 24/7"], strip2:["Licensed and insured","Con licencia y seguro"], strip3:["Owner-operated","Atendido por su dueño"], strip4:["Se habla español","Se habla español"], strip4d:["Every technician and every page, in English and Spanish.","Cada técnico y cada página, en inglés y español."],
+lic_note:["License no. (fictional)","Licencia n.º (ficticia)"],
+plan_h:["Gold comfort plan","Plan Oro de confort"], plan_1:["Two tune-ups a year","Dos mantenimientos al año"], plan_2:["Priority scheduling, even in July","Prioridad de agenda, incluso en julio"], plan_3:["15% off parts and repairs","15% de descuento en piezas y reparaciones"], per_mo:["per month","al mes"],
+book_h:["Book a service visit","Agende una visita"], book_sub:["Tell us what is going on and when works for you. We confirm by text and email.","Cuéntenos qué sucede y cuándo le conviene. Confirmamos por texto y correo."],
+f_name:["Full name","Nombre completo"], f_phone:["Phone","Teléfono"], f_email:["Email","Correo electrónico"], f_addr:["Service address","Dirección del servicio"], f_svc:["Service needed","Servicio requerido"], f_date:["Preferred date","Fecha preferida"], f_win:["Arrival window","Ventana de llegada"], f_notes:["What is happening?","¿Qué está pasando?"],
+book_send:["Request appointment","Solicitar cita"],
+book_ok:["Request received. Your confirmation number is","Solicitud recibida. Su número de confirmación es"],
+book_note:["Behind the scenes:","Detrás de cámaras:"], book_note_d:["this request just landed in Back office › Schedule, waiting for a dispatcher to assign a technician. In a live version the customer also gets a text and an email.","esta solicitud acaba de llegar a Oficina › Agenda, en espera de que un despachador asigne un técnico. En una versión real, el cliente también recibe un texto y un correo."],
+see_schedule:["See it in the schedule","Verla en la agenda"],
+pay_h:["Pay an invoice","Pague una factura"], pay_sub:["Enter the invoice number from your email or paper invoice.","Ingrese el número de factura de su correo o factura impresa."],
+pay_num:["Invoice number","Número de factura"], pay_find:["Find invoice","Buscar factura"], pay_try:["Try","Pruebe"],
+pay_none:["We could not find that invoice. Check the number and try again.","No encontramos esa factura. Revise el número e intente de nuevo."],
+pay_card:["Card number","Número de tarjeta"], pay_exp:["Expires","Vence"], pay_cvc:["CVC","CVC"],
+pay_demo:["Demo mode: this test card is filled in for you and no payment is made. Please do not enter real card details.","Modo demostración: esta tarjeta de prueba ya está cargada y no se realiza ningún pago. No ingrese datos reales de tarjeta."],
+pay_now:["Pay","Pagar"], pay_done:["Payment recorded. Thank you!","Pago registrado. ¡Gracias!"], pay_already:["This invoice is already paid.","Esta factura ya está pagada."],
+pay_note_d:["the invoice is now marked paid in the customer portal and in Back office › Finance. A live version would process the card through a payment provider such as Stripe.","la factura ya aparece como pagada en el portal del cliente y en Oficina › Finanzas. Una versión real procesaría la tarjeta con un proveedor de pagos como Stripe."],
+inv:["Invoice","Factura"], inv_for:["For","Por"], amount:["Amount","Monto"], due:["Due","Vence"], status:["Status","Estado"], date:["Date","Fecha"], customer:["Customer","Cliente"], desc:["Description","Descripción"],
+s_open:["Open","Pendiente"], s_paid:["Paid","Pagada"], s_overdue:["Overdue","Vencida"],
+portal_h:["Customer portal","Portal del cliente"], portal_sub:["See your appointments, invoices and equipment in one place.","Vea sus citas, facturas y equipos en un solo lugar."],
+portal_in:["Sign in as the demo customer","Entrar como cliente de demostración"], portal_gate:["A live version would use a secure sign-in link sent by email or text. For this demo, one click signs you in as a sample customer.","Una versión real usaría un enlace seguro enviado por correo o texto. En esta demostración, un clic lo conecta como cliente de ejemplo."],
+hello:["Hello","Hola"], sign_out:["Sign out","Salir"],
+p_next:["Upcoming visits","Próximas visitas"], p_none:["Nothing scheduled.","Nada agendado."], p_inv:["Invoices","Facturas"], p_equip:["Your equipment","Su equipo"], p_plan:["Your plan","Su plan"], p_hist:["Service history","Historial de servicio"],
+p_plan_on:["Gold comfort plan, active. Next tune-up is included.","Plan Oro de confort, activo. Su próximo mantenimiento está incluido."],
+eq1:["3-ton heat pump, 16 SEER2, installed 2021","Bomba de calor de 3 toneladas, 16 SEER2, instalada en 2021"], eq2:["Filter size 16x25x1, replace every 60 days","Filtro 16x25x1, reemplazar cada 60 días"], eq3:["Ductless mini-split, garage, installed this month","Mini-split sin ductos, garaje, instalado este mes"],
+req_service:["Request service","Solicitar servicio"],
+office_h:["Back office","Oficina"], office_gate:["This is the staff side: jobs, crews, trucks, parts and money. A live version would sit behind staff logins with roles. For this demo, one click lets you in.","Este es el lado del personal: trabajos, cuadrillas, vehículos, piezas y dinero. Una versión real estaría protegida con cuentas y roles. En esta demostración, un clic le da acceso."],
+office_in:["Enter as demo staff","Entrar como personal de demostración"],
+t_dash:["Dashboard","Resumen"], t_projects:["Projects","Proyectos"], t_schedule:["Schedule","Agenda"], t_fleet:["Fleet","Flota"], t_inventory:["Inventory","Inventario"], t_people:["Personnel","Personal"], t_finance:["Finance","Finanzas"],
+k_today:["Jobs today","Trabajos hoy"], k_req:["New requests","Solicitudes nuevas"], k_ar:["Unpaid invoices","Facturas por cobrar"], k_low:["Low-stock items","Piezas por agotarse"], k_shop:["Vehicles in shop","Vehículos en taller"], k_pipe:["Open pipeline","Proyectos abiertos"],
+today_h:["Today","Hoy"], pipe_h:["Pipeline by stage","Proyectos por etapa"], stage:["Stage","Etapa"], count:["Projects","Proyectos"], value:["Value","Valor"],
+st_bid:["Bidding","Licitación"], st_contracted:["Contracted","Contratado"], st_scheduled:["Scheduled","Agendado"], st_progress:["In progress","En curso"], st_final:["Final inspection","Inspección final"], st_closed:["Closed","Cerrado"],
+ty_install:["Install","Instalación"], ty_contract:["Service contract","Contrato de servicio"], ty_repair:["Repair","Reparación"],
+new_bid:["Add a new bid","Agregar una licitación"], title:["Title","Título"], type:["Type","Tipo"], add:["Add","Agregar"], unassigned:["Unassigned","Sin asignar"],
+back:["Back","Atrás"], forward:["Advance","Avanzar"],
+sch_need:["Needs dispatch","Por despachar"], sch_none:["No open requests. Book one from the public site to see it arrive here.","No hay solicitudes abiertas. Agende una desde el sitio público para verla llegar aquí."],
+window:["Window","Ventana"], tech:["Technician","Técnico"], address:["Address","Dirección"],
+ap_requested:["Requested","Solicitada"], ap_scheduled:["Scheduled","Agendada"], ap_enroute:["En route","En camino"], ap_done:["Completed","Completada"],
+assign:["Assign…","Asignar…"], next_step:["Next step","Siguiente paso"],
+vehicle:["Vehicle","Vehículo"], model:["Model","Modelo"], plate:["Plate","Placa"], miles:["Mileage","Millaje"], next_svc:["Next service","Próximo servicio"], driver:["Assigned to","Asignado a"],
+v_active:["Active","Activo"], v_shop:["In shop","En taller"], v_out:["Out of service","Fuera de servicio"], soon:["Due soon","Próximo"],
+sku:["SKU","SKU"], item:["Item","Artículo"], loc:["Location","Ubicación"], qty:["On hand","Existencia"], min:["Reorder at","Reordenar en"], stock_val:["Stock value","Valor en inventario"],
+loc_shop:["Shop","Bodega"], i_ok:["OK","OK"], i_low:["Reorder","Reordenar"],
+name:["Name","Nombre"], role:["Role","Puesto"], certs:["Certifications","Certificaciones"], jobs_today:["Jobs today","Trabajos hoy"],
+r_owner:["Owner","Dueño"], r_lead:["Lead technician","Técnico líder"], r_installer:["Installer","Instalador"], r_tech:["Service technician","Técnico de servicio"], r_dispatch:["Dispatcher","Despachadora"],
+ps_onjob:["On a job","En un trabajo"], ps_avail:["Available","Disponible"], ps_off:["Off today","Libre hoy"],
+f_collected:["Collected, last 30 days","Cobrado, últimos 30 días"], f_out:["Outstanding","Por cobrar"], f_exp:["Expenses, last 30 days","Gastos, últimos 30 días"], f_net:["Net","Neto"],
+rev:["Revenue","Ingresos"], exp:["Expenses","Gastos"], mtd:["this month","este mes"],
+add_exp:["Record an expense","Registrar un gasto"], category:["Category","Categoría"],
+c_parts:["Parts","Piezas"], c_fuel:["Fuel","Combustible"], c_payroll:["Payroll","Nómina"], c_insurance:["Insurance","Seguro"], c_marketing:["Marketing","Publicidad"], c_fleet:["Fleet","Flota"], c_income:["Income","Ingreso"],
+ledger:["Ledger","Libro de movimientos"], money_in:["In","Entrada"], money_out:["Out","Salida"], invoices_h:["Invoices","Facturas"], mark_paid:["Mark paid","Marcar pagada"],
+foot:["Sample data resets on this device only.","Los datos de ejemplo se guardan solo en este dispositivo."], reset:["Reset demo data","Reiniciar datos"],
+owner_line:["Run by","Dirigido por"]
+};
+var WINDOWS = ["8–10 AM","10 AM–12 PM","12–2 PM","2–4 PM"];
+var STAGES = ["bid","contracted","scheduled","progress","final","closed"];
+var APST = ["requested","scheduled","enroute","done"];
+var HISTORY = [[38200,29100],[41500,30400],[52300,34800],[57900,36100],[49800,33900]];
+
+/* ---------- Helpers ---------- */
+var lang = "en";
+function t(k){ var v=T[k]; if(!v){ console.warn("missing i18n key: "+k); return k; } return v[lang==="es"?1:0]; }
+function L(x){ return Array.isArray(x) ? x[lang==="es"?1:0] : x; }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function loc(){ return lang==="es" ? "es-US" : "en-US"; }
+function money(n){ return new Intl.NumberFormat(loc(),{style:"currency",currency:"USD",maximumFractionDigits:n%1?2:0}).format(n); }
+function num(n){ return new Intl.NumberFormat(loc()).format(n); }
+function pad(n){ return (n<10?"0":"")+n; }
+function iso(off){ var d=new Date(); d.setDate(d.getDate()+off); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function toDate(s){ var p=s.split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
+function fdate(s){ return toDate(s).toLocaleDateString(loc(),{weekday:"short",month:"short",day:"numeric"}); }
+function days(s){ return Math.round((toDate(s)-toDate(iso(0)))/864e5); }
+
+/* ---------- Sample data ---------- */
+function seed(){ return {
+  n:{appt:507,inv:1047,proj:2037},
+  people:[
+    {id:"T0",name:COMPANY.owner,role:"owner",certs:"CAC (demo)",phone:"(239) 555-0100",status:"avail"},
+    {id:"T1",name:"Luis Ortega",role:"lead",certs:"EPA 608 Universal · NATE",phone:"(239) 555-0121",status:"onjob"},
+    {id:"T2",name:"Dana Whitfield",role:"installer",certs:"EPA 608 Type II",phone:"(239) 555-0122",status:"onjob"},
+    {id:"T3",name:"Andre Baptiste",role:"tech",certs:"EPA 608 Universal",phone:"(239) 555-0123",status:"avail"},
+    {id:"T4",name:"Sofía Marín",role:"dispatch",certs:"—",phone:"(239) 555-0124",status:"avail"}
+  ],
+  appts:[
+    {id:"A-501",cid:"C1",cust:"Marisol Vega",addr:"412 Pelican Bend Ct, Naples",svc:"maint",date:iso(0),win:1,tech:"T1",status:"enroute"},
+    {id:"A-502",cust:"Harold Benton",addr:"88 Coquina Key Dr, Marco Island",svc:"repair",date:iso(0),win:2,tech:"T3",status:"scheduled"},
+    {id:"A-503",cust:"Gulfside Bakery",addr:"705 Mangrove Ave, Naples",svc:"repair",date:iso(0),win:0,tech:"T1",status:"done"},
+    {id:"A-504",cust:"Tamiami Dental Studio",addr:"2150 Orchid Row, Naples",svc:"maint",date:iso(1),win:0,tech:"T3",status:"scheduled"},
+    {id:"A-505",cust:"Lucía Fernández",addr:"19 Sandbar Ln, Bonita Springs",svc:"install",date:iso(2),win:0,tech:"T2",status:"scheduled"},
+    {id:"A-506",cust:"Owen Castillo",addr:"301 Heron Walk, Estero",svc:"duct",date:iso(1),win:3,tech:"",status:"requested"},
+    {id:"A-498",cid:"C1",cust:"Marisol Vega",addr:"412 Pelican Bend Ct, Naples",svc:"install",date:iso(-4),win:0,tech:"T2",status:"done"}
+  ],
+  projects:[
+    {id:"P-2035",title:["New construction bid, 6 townhomes","Licitación de obra nueva, 6 townhomes"],cust:"Cypress Row Builders",type:"install",stage:"bid",value:48500,tech:"",due:iso(14)},
+    {id:"P-2034",title:["Ductwork redesign, 2,400 sq ft home","Rediseño de ductos, casa de 2,400 pies²"],cust:"Harold Benton",type:"install",stage:"bid",value:6200,tech:"",due:iso(9)},
+    {id:"P-2032",title:["Annual service contract, 4 units","Contrato anual de servicio, 4 unidades"],cust:"Tamiami Dental Studio",type:"contract",stage:"contracted",value:3600,tech:"T3",due:iso(1)},
+    {id:"P-2031",title:["3-ton heat pump replacement","Reemplazo de bomba de calor de 3 toneladas"],cust:"Lucía Fernández",type:"install",stage:"scheduled",value:9850,tech:"T2",due:iso(2)},
+    {id:"P-2033",title:["Walk-in cooler line set repair","Reparación de línea del cuarto frío"],cust:"Gulfside Bakery",type:"repair",stage:"progress",value:1420,tech:"T1",due:iso(0)},
+    {id:"P-2036",title:["Mini-split install, garage gym","Instalación de mini-split, gimnasio en garaje"],cust:"Marisol Vega",type:"install",stage:"final",value:4300,tech:"T2",due:iso(1)},
+    {id:"P-2030",title:["Condo association maintenance contract","Contrato de mantenimiento, asociación de condominios"],cust:"Seagrape Villas HOA",type:"contract",stage:"closed",value:12800,tech:"T1",due:iso(-12)}
+  ],
+  invoices:[
+    {id:"INV-1042",cid:"C1",cust:"Marisol Vega",desc:["Mini-split install, final payment","Instalación de mini-split, pago final"],amount:2150,date:iso(-3),due:iso(11),status:"open"},
+    {id:"INV-1043",cust:"Gulfside Bakery",desc:["Emergency repair, walk-in cooler","Reparación de emergencia, cuarto frío"],amount:685,date:iso(-1),due:iso(13),status:"open"},
+    {id:"INV-1044",cust:"Tamiami Dental Studio",desc:["Service contract, quarterly billing","Contrato de servicio, cobro trimestral"],amount:900,date:iso(-20),due:iso(-6),status:"open"},
+    {id:"INV-1046",cust:"Cypress Row Builders",desc:["Design deposit, townhome project","Depósito de diseño, proyecto de townhomes"],amount:14500,date:iso(-8),due:iso(6),status:"paid",paid:iso(-6)},
+    {id:"INV-1045",cid:"C1",cust:"Marisol Vega",desc:["Gold comfort plan, monthly","Plan Oro de confort, mensual"],amount:19,date:iso(-5),due:iso(-5),status:"paid",paid:iso(-5)},
+    {id:"INV-1040",cust:"Harold Benton",desc:["Capacitor and contactor replacement","Reemplazo de capacitor y contactor"],amount:340,date:iso(-9),due:iso(5),status:"paid",paid:iso(-8)},
+    {id:"INV-1039",cust:"Seagrape Villas HOA",desc:["Maintenance contract, final billing","Contrato de mantenimiento, cobro final"],amount:6400,date:iso(-14),due:iso(0),status:"paid",paid:iso(-12)},
+    {id:"INV-1041",cid:"C1",cust:"Marisol Vega",desc:["Spring tune-up","Mantenimiento de primavera"],amount:129,date:iso(-26),due:iso(-12),status:"paid",paid:iso(-24)}
+  ],
+  expenses:[
+    {date:iso(-1),cat:"fleet",desc:["Van 3 brake service","Servicio de frenos, Van 3"],amount:410},
+    {date:iso(-2),cat:"parts",desc:["Supply house order","Pedido a distribuidor"],amount:1240},
+    {date:iso(-4),cat:"fuel",desc:["Fleet fuel cards","Tarjetas de combustible"],amount:386},
+    {date:iso(-7),cat:"payroll",desc:["Weekly payroll","Nómina semanal"],amount:4900},
+    {date:iso(-10),cat:"insurance",desc:["General liability premium","Prima de responsabilidad civil"],amount:620},
+    {date:iso(-13),cat:"marketing",desc:["Local ads","Anuncios locales"],amount:250}
+  ],
+  vehicles:[
+    {id:"V1",name:"Van 1",model:"2023 Ford Transit 250",plate:"DEMO 01",miles:41250,next:iso(12),tech:"T1",status:"active"},
+    {id:"V2",name:"Van 2",model:"2022 Ram ProMaster 1500",plate:"DEMO 02",miles:38410,next:iso(40),tech:"T3",status:"active"},
+    {id:"V3",name:"Van 3",model:"2020 Ford Transit Connect",plate:"DEMO 03",miles:88120,next:iso(0),tech:"",status:"shop"},
+    {id:"V4",name:"Truck 4",model:"2021 Isuzu NPR box truck",plate:"DEMO 04",miles:52700,next:iso(6),tech:"T2",status:"active"}
+  ],
+  inventory:[
+    {sku:"CAP-455",name:["Dual run capacitor 45/5 µF","Capacitor dual 45/5 µF"],loc:"Van 1",qty:14,min:8,cost:12.5},
+    {sku:"CON-240",name:["Contactor, 2-pole 40 A","Contactor de 2 polos, 40 A"],loc:"Van 2",qty:6,min:6,cost:18},
+    {sku:"REF-454",name:["R-454B refrigerant (lb)","Refrigerante R-454B (lb)"],loc:"shop",qty:42,min:50,cost:21},
+    {sku:"REF-410",name:["R-410A refrigerant (lb)","Refrigerante R-410A (lb)"],loc:"shop",qty:75,min:40,cost:14},
+    {sku:"PMP-COND",name:["Condensate pump","Bomba de condensado"],loc:"shop",qty:3,min:4,cost:58},
+    {sku:"FLT-1625",name:["Filter 16x25x1 (case)","Filtro 16x25x1 (caja)"],loc:"shop",qty:22,min:10,cost:31},
+    {sku:"TST-SMART",name:["Smart thermostat","Termostato inteligente"],loc:"shop",qty:9,min:5,cost:96},
+    {sku:"FSW-01",name:["Float safety switch","Interruptor de flotador"],loc:"Van 1",qty:11,min:6,cost:9.5}
+  ]
+};}
+
+/* ---------- State ---------- */
+var LSKEY = "aphexair-demo-v1";
+var D = null;
+var S = { view:"home", tab:"dash", portal:false, staff:false, flash:null, payId:"", booked:null, paidNow:false };
+function load(){
+  try{
+    var raw = localStorage.getItem(LSKEY);
+    if(raw){ var o = JSON.parse(raw); if(o && o.day===iso(0) && o.data){ D=o.data; lang=o.lang==="es"?"es":"en"; return; } if(o && o.lang) lang=o.lang==="es"?"es":"en"; }
+  }catch(e){}
+  D = seed();
+}
+function save(){ try{ localStorage.setItem(LSKEY, JSON.stringify({day:iso(0),lang:lang,data:D})); }catch(e){} }
+function person(id){ for(var i=0;i<D.people.length;i++) if(D.people[i].id===id) return D.people[i]; return null; }
+function pname(id){ var p=person(id); return p ? p.name : t("unassigned"); }
+function crew(){ return D.people.filter(function(p){ return p.role==="lead"||p.role==="installer"||p.role==="tech"; }); }
+function invStatus(i){ return i.status==="paid" ? "paid" : (days(i.due)<0 ? "overdue" : "open"); }
+function invBadge(i){ var s=invStatus(i); return '<span class="badge '+(s==="paid"?"ok":s==="overdue"?"bad":"warn")+'">'+t("s_"+s)+'</span>'; }
+function apBadge(a){ return '<span class="badge '+(a.status==="done"?"ok":a.status==="requested"?"bad":a.status==="enroute"?"warn":"")+'">'+t("ap_"+a.status)+'</span>'; }
+
+/* ---------- Shared pieces ---------- */
+var LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#123f50"/><path d="M7 20h22l3 3 9-2 4 1 4 8 4 11 2 10-3 6-4-2-3-7-5-7-3-9-1-6-4-2-5 1-4-3H7z" fill="#f4b942"/><g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M8 34c5-3 9 3 14 0s7-2 9 0"/><path d="M8 42c5-3 9 3 14 0s8-2 12 1"/><path d="M8 50c5-3 9 3 14 0s10-2 16 2"/></g></svg>';
+function navLink(v,key){ return '<a href="#/'+v+'"'+(S.view===v?' aria-current="page"':'')+'>'+t(key)+'</a>'; }
+function header(){
+  return '<div class="demo-bar">'+t("demo_bar")+' <a href="https://tiodans.dev/">'+t("demo_by")+'</a></div>'+
+  '<header class="top"><div class="wrap"><a class="brand" href="#/home">'+LOGO+'<span>Aphex <span>Air</span></span></a>'+
+  '<nav class="main" aria-label="Main">'+navLink("home","nav_home")+navLink("book","nav_book")+navLink("pay","nav_pay")+navLink("portal","nav_portal")+navLink("office","nav_office")+
+  '<button class="lang" data-act="lang" lang="'+(lang==="es"?"en":"es")+'">'+t("other_lang")+'</button></nav></div></header>';
+}
+function footer(){
+  return '<footer class="site"><div class="wrap"><span>'+esc(COMPANY.name)+' · '+esc(COMPANY.city)+' · '+esc(COMPANY.phone)+'</span><span>'+t("demo_bar")+'</span>'+
+  '<span>'+t("foot")+' <button data-act="reset">'+t("reset")+'</button></span></div></footer>';
+}
+function flash(){ if(!S.flash) return ""; var f=S.flash; S.flash=null; return '<p class="flash'+(f.err?" err":"")+'" role="status">'+f.html+'</p>'; }
+function note(labelKey, bodyKey, extra){ return '<p class="note"><b>'+t(labelKey)+'</b> '+t(bodyKey)+(extra||"")+'</p>'; }
+function svcOptions(sel){ return ["repair","maint","install","duct","emerg"].map(function(k){ return '<option value="'+k+'"'+(sel===k?" selected":"")+'>'+t("svc_"+k)+'</option>'; }).join(""); }
+
+/* ---------- Public views ---------- */
+function vHome(){
+  var a = D.appts.filter(function(x){ return x.status==="enroute"; })[0] || D.appts[0];
+  var step = APST.indexOf(a.status);
+  var svcs = [["repair",89],["install",0],["maint",129],["duct",249]].map(function(s){
+    return '<article class="card"><h3>'+t("svc_"+s[0])+'</h3><p>'+t("svc_"+s[0]+"_d")+'</p><span class="price">'+(s[1]? t("from")+" "+money(s[1]) : t("free_quote"))+'</span></article>';
+  }).join("");
+  return '<section class="hero"><div class="wrap"><div><p class="eyebrow">'+t("eyebrow")+'</p><h1>'+t("hero_h")+'</h1><p class="lede">'+t("hero_p")+'</p>'+
+    '<div class="row"><a class="btn" href="#/book">'+t("nav_book")+'</a><a class="btn alt" href="#/pay">'+t("nav_pay")+'</a></div></div>'+
+    '<aside class="jobcard" aria-label="'+t("job_live")+'"><h2>'+t("job_live")+'</h2><dl>'+
+      '<dt>'+t("job_svc")+'</dt><dd>'+t("svc_"+a.svc)+'</dd>'+
+      '<dt>'+t("job_tech")+'</dt><dd>'+esc(pname(a.tech))+'</dd>'+
+      '<dt>'+t("job_win")+'</dt><dd>'+WINDOWS[a.win]+'</dd>'+
+      '<dt>'+t("job_status")+'</dt><dd>'+t("ap_"+a.status)+'</dd></dl>'+
+      '<div class="track">'+APST.map(function(_,i){ return '<i'+(i<=step?' class="on"':'')+'></i>'; }).join("")+'</div></aside></div></section>'+
+  '<div class="strip"><div class="wrap">'+
+    '<div><strong>'+esc(COMPANY.phone)+'</strong><span>'+t("strip1")+'</span></div>'+
+    '<div><strong>'+t("strip2")+'</strong><span>'+t("lic_note")+' '+esc(COMPANY.license)+'</span></div>'+
+    '<div><strong>'+t("strip3")+'</strong><span>'+t("owner_line")+' '+esc(COMPANY.owner)+'</span></div>'+
+    '<div><strong>'+t("strip4")+'</strong><span>'+t("strip4d")+'</span></div></div></div>'+
+  '<section class="band"><div class="wrap"><h2>'+t("svc_h")+'</h2><p class="sub">'+t("svc_sub")+'</p><div class="grid g4">'+svcs+'</div></div></section>'+
+  '<section class="band" style="padding-top:0"><div class="wrap"><div class="plan"><div><h2>'+t("plan_h")+'</h2><ul><li>'+t("plan_1")+'</li><li>'+t("plan_2")+'</li><li>'+t("plan_3")+'</li></ul></div>'+
+    '<div><div class="big">'+money(19)+'</div><div>'+t("per_mo")+'</div><p style="margin:.9rem 0 0"><a class="btn" href="#/book">'+t("nav_book")+'</a></p></div></div></div></section>';
+}
+function vBook(){
+  var h = '<div class="page"><div class="wrap" style="max-width:820px"><h1>'+t("book_h")+'</h1><p class="sub">'+t("book_sub")+'</p>'+flash();
+  if(S.booked){
+    h += '<p class="flash" role="status">'+t("book_ok")+' <b>'+esc(S.booked)+'</b>.</p>'+note("book_note","book_note_d")+
+         '<p class="row" style="margin-top:1.2rem"><a class="btn" href="#/office/schedule" data-act="staffin">'+t("see_schedule")+'</a><button class="btn quiet" data-act="bookagain">'+t("nav_book")+'</button></p>';
+    return h+'</div></div>';
+  }
+  var pre = S.portal ? {name:"Marisol Vega",phone:"(239) 555-0142",email:"marisol@example.com",addr:"412 Pelican Bend Ct, Naples"} : {name:"",phone:"",email:"",addr:""};
+  h += '<form class="card" data-form="book"><div class="fields">'+
+    '<div class="field"><label for="b-name">'+t("f_name")+'</label><input id="b-name" name="name" required maxlength="80" autocomplete="name" value="'+esc(pre.name)+'"></div>'+
+    '<div class="field"><label for="b-phone">'+t("f_phone")+'</label><input id="b-phone" name="phone" type="tel" required maxlength="30" autocomplete="tel" value="'+esc(pre.phone)+'"></div>'+
+    '<div class="field"><label for="b-email">'+t("f_email")+'</label><input id="b-email" name="email" type="email" maxlength="120" autocomplete="email" value="'+esc(pre.email)+'"></div>'+
+    '<div class="field"><label for="b-addr">'+t("f_addr")+'</label><input id="b-addr" name="addr" required maxlength="140" autocomplete="street-address" value="'+esc(pre.addr)+'"></div>'+
+    '<div class="field"><label for="b-svc">'+t("f_svc")+'</label><select id="b-svc" name="svc">'+svcOptions("repair")+'</select></div>'+
+    '<div class="field"><label for="b-date">'+t("f_date")+'</label><input id="b-date" name="date" type="date" required min="'+iso(0)+'" value="'+iso(1)+'"></div>'+
+    '<div class="field full"><label for="b-win">'+t("f_win")+'</label><select id="b-win" name="win">'+WINDOWS.map(function(w,i){return '<option value="'+i+'">'+w+'</option>';}).join("")+'</select></div>'+
+    '<div class="field full"><label for="b-notes">'+t("f_notes")+'</label><textarea id="b-notes" name="notes" maxlength="600"></textarea></div>'+
+    '</div><p style="margin:1.1rem 0 0"><button class="btn" type="submit">'+t("book_send")+'</button></p></form></div></div>';
+  return h;
+}
+function findInv(id){ id=String(id||"").trim().toUpperCase().replace(/^#/,""); if(/^\d+$/.test(id)) id="INV-"+id; for(var i=0;i<D.invoices.length;i++) if(D.invoices[i].id===id) return D.invoices[i]; return null; }
+function vPay(){
+  var h = '<div class="page"><div class="wrap" style="max-width:720px"><h1>'+t("pay_h")+'</h1><p class="sub">'+t("pay_sub")+'</p>'+flash()+
+    '<form class="card" data-form="payfind"><div class="row" style="align-items:flex-end"><div class="field" style="flex:1;min-width:12rem"><label for="p-id">'+t("pay_num")+'</label><input id="p-id" name="id" required maxlength="20" value="'+esc(S.payId)+'" placeholder="INV-1042"></div>'+
+    '<button class="btn" type="submit">'+t("pay_find")+'</button></div><p style="margin:.7rem 0 0;color:var(--muted);font-size:.9rem">'+t("pay_try")+' INV-1042 · INV-1043</p></form>';
+  var inv = S.payId ? findInv(S.payId) : null;
+  if(inv){
+    h += '<div class="card" style="margin-top:1rem"><div class="row" style="justify-content:space-between"><h3>'+t("inv")+' '+esc(inv.id)+'</h3>'+invBadge(inv)+'</div>'+
+      '<p>'+esc(inv.cust)+' · '+esc(L(inv.desc))+'</p><p style="font:800 2.2rem/1.3 inherit;color:var(--ink)">'+money(inv.amount)+'</p>';
+    if(inv.status==="paid"){
+      h += '<p class="flash" style="margin-top:.8rem">'+(S.paidNow? t("pay_done") : t("pay_already"))+'</p>'+(S.paidNow? note("book_note","pay_note_d") : "");
+    } else {
+      h += '<form data-form="pay" style="margin-top:1rem"><div class="fields">'+
+        '<div class="field full"><label for="c-num">'+t("pay_card")+'</label><input id="c-num" value="4242 4242 4242 4242" disabled></div>'+
+        '<div class="field"><label for="c-exp">'+t("pay_exp")+'</label><input id="c-exp" value="12 / 30" disabled></div>'+
+        '<div class="field"><label for="c-cvc">'+t("pay_cvc")+'</label><input id="c-cvc" value="123" disabled></div></div>'+
+        '<p class="note" style="border-left-color:var(--sun)">'+t("pay_demo")+'</p>'+
+        '<p style="margin:1.1rem 0 0"><button class="btn" type="submit">'+t("pay_now")+' '+money(inv.amount)+'</button></p></form>';
+    }
+    h += '</div>';
+  }
+  return h+'</div></div>';
+}
+function invTable(list, payCol){
+  return '<div class="tablewrap"><table><thead><tr><th>'+t("inv")+'</th><th>'+t("date")+'</th>'+(payCol==="office"?'<th>'+t("customer")+'</th>':'')+'<th>'+t("desc")+'</th><th class="num">'+t("amount")+'</th><th>'+t("due")+'</th><th>'+t("status")+'</th><th></th></tr></thead><tbody>'+
+    list.map(function(i){
+      var act = i.status==="paid" ? "" : (payCol==="office" ? '<button class="btn sm quiet" data-act="markpaid" data-id="'+i.id+'">'+t("mark_paid")+'</button>' : '<a class="btn sm" href="#/pay" data-act="gopay" data-id="'+i.id+'">'+t("pay_now")+'</a>');
+      return '<tr><td><b>'+i.id+'</b></td><td>'+fdate(i.date)+'</td>'+(payCol==="office"?'<td>'+esc(i.cust)+'</td>':'')+'<td class="wrapc">'+esc(L(i.desc))+'</td><td class="num">'+money(i.amount)+'</td><td>'+fdate(i.due)+'</td><td>'+invBadge(i)+'</td><td>'+act+'</td></tr>';
+    }).join("")+'</tbody></table></div>';
+}
+function vPortal(){
+  var h = '<div class="page"><div class="wrap">';
+  if(!S.portal){
+    return h+'<div class="gate"><h1>'+t("portal_h")+'</h1><p class="sub">'+t("portal_sub")+'</p><div class="card"><p>'+t("portal_gate")+'</p><p style="margin-top:1rem"><button class="btn" data-act="portalin">'+t("portal_in")+'</button></p></div></div></div></div>';
+  }
+  var mine = D.appts.filter(function(a){ return a.cid==="C1"; });
+  var up = mine.filter(function(a){ return a.status!=="done"; }), past = mine.filter(function(a){ return a.status==="done"; });
+  var invs = D.invoices.filter(function(i){ return i.cid==="C1"; });
+  function rows(list){ return list.length ? '<div class="tablewrap"><table><thead><tr><th>'+t("date")+'</th><th>'+t("window")+'</th><th>'+t("job_svc")+'</th><th>'+t("tech")+'</th><th>'+t("status")+'</th></tr></thead><tbody>'+list.map(function(a){ return '<tr><td>'+fdate(a.date)+'</td><td>'+WINDOWS[a.win]+'</td><td>'+t("svc_"+a.svc)+'</td><td>'+esc(pname(a.tech))+'</td><td>'+apBadge(a)+'</td></tr>'; }).join("")+'</tbody></table></div>' : '<p class="sub">'+t("p_none")+'</p>'; }
+  h += '<div class="row" style="justify-content:space-between;margin-bottom:1.2rem"><h1>'+t("hello")+', Marisol</h1><span class="row"><a class="btn" href="#/book">'+t("req_service")+'</a><button class="btn quiet" data-act="portalout">'+t("sign_out")+'</button></span></div>'+flash()+
+    '<h2 class="h2">'+t("p_next")+'</h2>'+rows(up)+
+    '<h2 class="h2">'+t("p_inv")+'</h2>'+invTable(invs,"portal")+
+    '<div class="grid g2" style="margin-top:1.6rem"><div class="card"><h3>'+t("p_equip")+'</h3><p>'+t("eq1")+'</p><p>'+t("eq3")+'</p><p>'+t("eq2")+'</p></div>'+
+    '<div class="card"><h3>'+t("p_plan")+'</h3><p>'+t("p_plan_on")+'</p></div></div>'+
+    '<h2 class="h2">'+t("p_hist")+'</h2>'+rows(past);
+  return h+'</div></div>';
+}
+
+/* ---------- Back office ---------- */
+var TABS = ["dash","projects","schedule","fleet","inventory","people","finance"];
+function vOffice(){
+  if(!S.staff){
+    return '<div class="page"><div class="wrap"><div class="gate"><h1>'+t("office_h")+'</h1><div class="card" style="margin-top:1rem"><p>'+t("office_gate")+'</p><p style="margin-top:1rem"><button class="btn" data-act="staffin">'+t("office_in")+'</button></p></div></div></div></div>';
+  }
+  var body = {dash:oDash,projects:oProjects,schedule:oSchedule,fleet:oFleet,inventory:oInventory,people:oPeople,finance:oFinance}[S.tab]();
+  return '<div class="page"><div class="wrap"><h1 style="margin-bottom:1.2rem">'+t("office_h")+'</h1><div class="office"><nav class="tabs" aria-label="'+t("office_h")+'">'+
+    TABS.map(function(k){ return '<a href="#/office/'+k+'"'+(S.tab===k?' aria-current="page"':'')+'>'+t("t_"+k)+'</a>'; }).join("")+'</nav><div>'+flash()+body+'</div></div></div></div>';
+}
+function kpi(label,val){ return '<div class="kpi"><span>'+label+'</span><b>'+val+'</b></div>'; }
+function finTotals(){
+  var col=0,out=0,exp=0;
+  D.invoices.forEach(function(i){ if(i.status==="paid"){ if(days(i.paid)>=-30) col+=i.amount; } else out+=i.amount; });
+  D.expenses.forEach(function(e){ if(days(e.date)>=-30) exp+=e.amount; });
+  return {col:col,out:out,exp:exp};
+}
+function oDash(){
+  var today = D.appts.filter(function(a){ return a.date===iso(0); });
+  var f = finTotals();
+  var open = D.projects.filter(function(p){ return p.stage!=="closed"; });
+  var h = '<div class="kpis">'+kpi(t("k_today"),today.length)+kpi(t("k_req"),D.appts.filter(function(a){return a.status==="requested";}).length)+kpi(t("k_ar"),money(f.out))+
+    kpi(t("k_low"),D.inventory.filter(function(i){return i.qty<=i.min;}).length)+kpi(t("k_shop"),D.vehicles.filter(function(v){return v.status!=="active";}).length)+
+    kpi(t("k_pipe"),money(open.reduce(function(s,p){return s+p.value;},0)))+'</div>'+
+    '<h2 class="h2">'+t("today_h")+'</h2>'+apptTable(today,false)+
+    '<h2 class="h2">'+t("pipe_h")+'</h2><div class="tablewrap"><table><thead><tr><th>'+t("stage")+'</th><th class="num">'+t("count")+'</th><th class="num">'+t("value")+'</th></tr></thead><tbody>'+
+    STAGES.map(function(s){ var l=D.projects.filter(function(p){return p.stage===s;}); return '<tr><td>'+t("st_"+s)+'</td><td class="num">'+l.length+'</td><td class="num">'+money(l.reduce(function(a,p){return a+p.value;},0))+'</td></tr>'; }).join("")+'</tbody></table></div>';
+  return h;
+}
+function oProjects(){
+  var h = '<details class="add"><summary>'+t("new_bid")+'</summary><form data-form="bid"><div class="fields">'+
+    '<div class="field"><label for="n-title">'+t("title")+'</label><input id="n-title" name="title" required maxlength="80"></div>'+
+    '<div class="field"><label for="n-cust">'+t("customer")+'</label><input id="n-cust" name="cust" required maxlength="60"></div>'+
+    '<div class="field"><label for="n-type">'+t("type")+'</label><select id="n-type" name="type"><option value="install">'+t("ty_install")+'</option><option value="contract">'+t("ty_contract")+'</option><option value="repair">'+t("ty_repair")+'</option></select></div>'+
+    '<div class="field"><label for="n-val">'+t("value")+' (USD)</label><input id="n-val" name="value" type="number" min="0" max="10000000" step="1" required></div>'+
+    '</div><p style="margin:.9rem 0 0"><button class="btn sm" type="submit">'+t("add")+'</button></p></form></details><div class="kanban">';
+  STAGES.forEach(function(s,si){
+    var list = D.projects.filter(function(p){ return p.stage===s; });
+    h += '<section class="col"><h3><span>'+t("st_"+s)+'</span><span>'+list.length+'</span></h3>'+list.map(function(p){
+      return '<article class="pcard"><span class="badge">'+t("ty_"+p.type)+'</span> <small style="display:inline">'+p.id+'</small><b>'+esc(L(p.title))+'</b><small>'+esc(p.cust)+' · '+esc(pname(p.tech))+'</small><small>'+money(p.value)+' · '+fdate(p.due)+'</small>'+
+        '<div class="row">'+(si>0?'<button class="btn sm quiet" data-act="pmove" data-id="'+p.id+'" data-dir="-1" aria-label="'+t("back")+': '+esc(L(p.title))+'">← '+t("back")+'</button>':'<span></span>')+
+        (si<STAGES.length-1?'<button class="btn sm" data-act="pmove" data-id="'+p.id+'" data-dir="1" aria-label="'+t("forward")+': '+esc(L(p.title))+'">'+t("forward")+' →</button>':'')+'</div></article>';
+    }).join("")+'</section>';
+  });
+  return h+'</div>';
+}
+function apptTable(list, editable){
+  if(!list.length) return '<p class="sub">'+t("p_none")+'</p>';
+  return '<div class="tablewrap"><table><thead><tr><th>'+t("window")+'</th><th>'+t("customer")+'</th><th>'+t("job_svc")+'</th><th>'+t("address")+'</th><th>'+t("tech")+'</th><th>'+t("status")+'</th>'+(editable?'<th></th>':'')+'</tr></thead><tbody>'+
+    list.slice().sort(function(a,b){return a.win-b.win;}).map(function(a){
+      var techCell = editable ? '<select data-change="assign" data-id="'+a.id+'" aria-label="'+t("tech")+': '+esc(a.cust)+'"><option value="">'+t("assign")+'</option>'+crew().map(function(p){return '<option value="'+p.id+'"'+(a.tech===p.id?" selected":"")+'>'+esc(p.name)+'</option>';}).join("")+'</select>' : esc(pname(a.tech));
+      var next = (editable && a.status!=="done" && a.status!=="requested") ? '<button class="btn sm quiet" data-act="apnext" data-id="'+a.id+'">'+t("next_step")+' →</button>' : "";
+      return '<tr><td>'+WINDOWS[a.win]+'</td><td><b>'+esc(a.cust)+'</b><br><small>'+a.id+'</small></td><td>'+t("svc_"+a.svc)+'</td><td>'+esc(a.addr)+'</td><td>'+techCell+'</td><td>'+apBadge(a)+'</td>'+(editable?'<td>'+next+'</td>':'')+'</tr>';
+    }).join("")+'</tbody></table></div>';
+}
+function oSchedule(){
+  var req = D.appts.filter(function(a){ return a.status==="requested"; });
+  var h = '<h2 class="h2">'+t("sch_need")+' ('+req.length+')</h2>'+(req.length ? '<div class="tablewrap"><table><thead><tr><th>'+t("date")+'</th><th>'+t("window")+'</th><th>'+t("customer")+'</th><th>'+t("job_svc")+'</th><th>'+t("address")+'</th><th>'+t("tech")+'</th></tr></thead><tbody>'+
+    req.map(function(a){ return '<tr><td>'+fdate(a.date)+'</td><td>'+WINDOWS[a.win]+'</td><td><b>'+esc(a.cust)+'</b><br><small>'+a.id+'</small></td><td>'+t("svc_"+a.svc)+'</td><td>'+esc(a.addr)+'</td><td><select data-change="assign" data-id="'+a.id+'" aria-label="'+t("tech")+': '+esc(a.cust)+'"><option value="">'+t("assign")+'</option>'+crew().map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join("")+'</select></td></tr>'; }).join("")+'</tbody></table></div>' : '<p class="sub">'+t("sch_none")+'</p>');
+  var dates = {};
+  D.appts.forEach(function(a){ if(a.status!=="requested" && days(a.date)>=0) dates[a.date]=1; });
+  Object.keys(dates).sort().forEach(function(d){
+    h += '<h2 class="h2">'+fdate(d)+(d===iso(0)?' · '+t("today_h"):'')+'</h2>'+apptTable(D.appts.filter(function(a){return a.date===d && a.status!=="requested";}),true);
+  });
+  return h;
+}
+function oFleet(){
+  return '<div class="tablewrap"><table><thead><tr><th>'+t("vehicle")+'</th><th>'+t("model")+'</th><th>'+t("plate")+'</th><th>'+t("driver")+'</th><th class="num">'+t("miles")+'</th><th>'+t("next_svc")+'</th><th>'+t("status")+'</th></tr></thead><tbody>'+
+    D.vehicles.map(function(v){
+      var d = days(v.next);
+      return '<tr><td><b>'+esc(v.name)+'</b></td><td>'+esc(v.model)+'</td><td>'+esc(v.plate)+'</td><td>'+esc(pname(v.tech))+'</td><td class="num">'+num(v.miles)+'</td><td>'+fdate(v.next)+(d<=14?' <span class="badge '+(d<=3?"bad":"warn")+'">'+t("soon")+'</span>':'')+'</td>'+
+        '<td><select data-change="vstatus" data-id="'+v.id+'" aria-label="'+t("status")+': '+esc(v.name)+'">'+["active","shop","out"].map(function(s){return '<option value="'+s+'"'+(v.status===s?" selected":"")+'>'+t("v_"+s)+'</option>';}).join("")+'</select></td></tr>';
+    }).join("")+'</tbody></table></div>';
+}
+function oInventory(){
+  var total = D.inventory.reduce(function(s,i){ return s+i.qty*i.cost; },0);
+  return '<div class="kpis">'+kpi(t("stock_val"),money(Math.round(total)))+kpi(t("k_low"),D.inventory.filter(function(i){return i.qty<=i.min;}).length)+'</div>'+
+    '<div class="tablewrap"><table><thead><tr><th>'+t("sku")+'</th><th>'+t("item")+'</th><th>'+t("loc")+'</th><th>'+t("qty")+'</th><th class="num">'+t("min")+'</th><th>'+t("status")+'</th></tr></thead><tbody>'+
+    D.inventory.map(function(i){
+      var low = i.qty<=i.min, nm = esc(L(i.name));
+      return '<tr><td>'+i.sku+'</td><td><b>'+nm+'</b></td><td>'+(i.loc==="shop"?t("loc_shop"):esc(i.loc))+'</td><td><span class="qty"><button data-act="qty" data-id="'+i.sku+'" data-dir="-1" aria-label="− '+nm+'">−</button><b>'+i.qty+'</b><button data-act="qty" data-id="'+i.sku+'" data-dir="1" aria-label="+ '+nm+'">+</button></span></td><td class="num">'+i.min+'</td><td><span class="badge '+(low?"bad":"ok")+'">'+t(low?"i_low":"i_ok")+'</span></td></tr>';
+    }).join("")+'</tbody></table></div>';
+}
+function oPeople(){
+  return '<div class="tablewrap"><table><thead><tr><th>'+t("name")+'</th><th>'+t("role")+'</th><th>'+t("certs")+'</th><th>'+t("f_phone")+'</th><th class="num">'+t("jobs_today")+'</th><th>'+t("status")+'</th></tr></thead><tbody>'+
+    D.people.map(function(p){
+      var n = D.appts.filter(function(a){ return a.tech===p.id && a.date===iso(0); }).length;
+      return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+t("r_"+p.role)+'</td><td>'+esc(p.certs)+'</td><td>'+esc(p.phone)+'</td><td class="num">'+n+'</td>'+
+        '<td><select data-change="pstatus" data-id="'+p.id+'" aria-label="'+t("status")+': '+esc(p.name)+'">'+["onjob","avail","off"].map(function(s){return '<option value="'+s+'"'+(p.status===s?" selected":"")+'>'+t("ps_"+s)+'</option>';}).join("")+'</select></td></tr>';
+    }).join("")+'</tbody></table></div>';
+}
+function oFinance(){
+  var f = finTotals();
+  var hist = HISTORY.concat([[f.col,f.exp]]);
+  var max = Math.max.apply(null, hist.map(function(m){ return Math.max(m[0],m[1]); })) || 1;
+  var bars = hist.map(function(m,i){
+    var d = new Date(); d.setDate(1); d.setMonth(d.getMonth()-(hist.length-1-i));
+    var label = d.toLocaleDateString(loc(),{month:"short"});
+    return '<div class="m"><div class="pair"><i style="height:'+Math.max(2,Math.round(m[0]/max*100))+'%" title="'+t("rev")+' '+money(m[0])+'"></i><i class="e" style="height:'+Math.max(2,Math.round(m[1]/max*100))+'%" title="'+t("exp")+' '+money(m[1])+'"></i></div><small>'+label+'</small></div>';
+  }).join("");
+  var ledger = [];
+  D.invoices.forEach(function(i){ if(i.status==="paid") ledger.push({date:i.paid,desc:i.id+" · "+i.cust,cat:"income",inn:i.amount,out:0}); });
+  D.expenses.forEach(function(e){ ledger.push({date:e.date,desc:L(e.desc),cat:e.cat,inn:0,out:e.amount}); });
+  ledger.sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; });
+  var cats = ["parts","fuel","payroll","insurance","marketing","fleet"];
+  return '<div class="kpis">'+kpi(t("f_collected"),money(f.col))+kpi(t("f_out"),money(f.out))+kpi(t("f_exp"),money(f.exp))+kpi(t("f_net"),money(f.col-f.exp))+'</div>'+
+    '<p class="legend"><span><i></i>'+t("rev")+'</span><span><i class="e"></i>'+t("exp")+'</span><span>('+t("mtd")+': '+money(f.col)+' / '+money(f.exp)+')</span></p><div class="bars" role="img" aria-label="'+t("rev")+' / '+t("exp")+'">'+bars+'</div>'+
+    '<h2 class="h2">'+t("invoices_h")+'</h2>'+invTable(D.invoices.slice().sort(function(a,b){return a.date<b.date?1:-1;}),"office")+
+    '<h2 class="h2">'+t("ledger")+'</h2><details class="add"><summary>'+t("add_exp")+'</summary><form data-form="expense"><div class="fields">'+
+      '<div class="field"><label for="e-desc">'+t("desc")+'</label><input id="e-desc" name="desc" required maxlength="80"></div>'+
+      '<div class="field"><label for="e-cat">'+t("category")+'</label><select id="e-cat" name="cat">'+cats.map(function(c){return '<option value="'+c+'">'+t("c_"+c)+'</option>';}).join("")+'</select></div>'+
+      '<div class="field"><label for="e-amt">'+t("amount")+' (USD)</label><input id="e-amt" name="amount" type="number" min="0.01" max="1000000" step="0.01" required></div>'+
+      '</div><p style="margin:.9rem 0 0"><button class="btn sm" type="submit">'+t("add")+'</button></p></form></details>'+
+    '<div class="tablewrap"><table><thead><tr><th>'+t("date")+'</th><th>'+t("desc")+'</th><th>'+t("category")+'</th><th class="num">'+t("money_in")+'</th><th class="num">'+t("money_out")+'</th></tr></thead><tbody>'+
+    ledger.map(function(r){ return '<tr><td>'+fdate(r.date)+'</td><td class="wrapc">'+esc(r.desc)+'</td><td><span class="badge'+(r.cat==="income"?" ok":"")+'">'+t("c_"+r.cat)+'</span></td><td class="num">'+(r.inn?money(r.inn):"")+'</td><td class="num">'+(r.out?money(r.out):"")+'</td></tr>'; }).join("")+'</tbody></table></div>';
+}
+
+/* ---------- Render and routing ---------- */
+function render(){
+  document.documentElement.lang = lang;
+  var v = {home:vHome,book:vBook,pay:vPay,portal:vPortal,office:vOffice}[S.view]();
+  document.getElementById("app").innerHTML = header()+'<main id="main">'+v+'</main>'+footer();
+}
+function route(){
+  var parts = (location.hash||"#/home").replace(/^#\/?/,"").split("/");
+  var v = parts[0]||"home";
+  if(!{home:1,book:1,pay:1,portal:1,office:1}[v]) v="home";
+  if(v!=="book") S.booked=null;
+  if(v!=="pay") S.paidNow=false;
+  S.view=v;
+  if(v==="office" && parts[1] && TABS.indexOf(parts[1])>=0) S.tab=parts[1];
+  render(); window.scrollTo(0,0);
+}
+function go(hash){ if(location.hash===hash) route(); else location.hash=hash; }
+
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-act]"); if(!el) return;
+  var act = el.getAttribute("data-act"), id = el.getAttribute("data-id"), dir = +el.getAttribute("data-dir"), i;
+  if(act==="lang"){ lang = lang==="es"?"en":"es"; save(); render(); return; }
+  if(act==="reset"){ D=seed(); S.portal=false; S.staff=false; S.payId=""; S.booked=null; save(); go("#/home"); return; }
+  if(act==="portalin"){ S.portal=true; render(); return; }
+  if(act==="portalout"){ S.portal=false; render(); return; }
+  if(act==="staffin"){ S.staff=true; if(el.tagName!=="A") render(); return; }
+  if(act==="bookagain"){ S.booked=null; render(); return; }
+  if(act==="gopay"){ S.payId=id; S.paidNow=false; return; }
+  if(act==="markpaid"){ var inv=findInv(id); if(inv){ inv.status="paid"; inv.paid=iso(0); save(); render(); } return; }
+  if(act==="pmove"){
+    for(i=0;i<D.projects.length;i++) if(D.projects[i].id===id){ var si=STAGES.indexOf(D.projects[i].stage)+dir; if(si>=0&&si<STAGES.length) D.projects[i].stage=STAGES[si]; }
+    save(); render(); return;
+  }
+  if(act==="apnext"){
+    for(i=0;i<D.appts.length;i++) if(D.appts[i].id===id){ var ai=APST.indexOf(D.appts[i].status); if(ai<APST.length-1) D.appts[i].status=APST[ai+1]; }
+    save(); render(); return;
+  }
+  if(act==="qty"){
+    for(i=0;i<D.inventory.length;i++) if(D.inventory[i].sku===id) D.inventory[i].qty=Math.max(0,D.inventory[i].qty+dir);
+    save(); render(); return;
+  }
+});
+document.addEventListener("change", function(e){
+  var el = e.target.closest("[data-change]"); if(!el) return;
+  var k = el.getAttribute("data-change"), id = el.getAttribute("data-id"), i;
+  if(k==="assign"){ for(i=0;i<D.appts.length;i++) if(D.appts[i].id===id){ D.appts[i].tech=el.value; if(el.value && D.appts[i].status==="requested") D.appts[i].status="scheduled"; if(!el.value) D.appts[i].status="requested"; } }
+  if(k==="vstatus"){ for(i=0;i<D.vehicles.length;i++) if(D.vehicles[i].id===id) D.vehicles[i].status=el.value; }
+  if(k==="pstatus"){ for(i=0;i<D.people.length;i++) if(D.people[i].id===id) D.people[i].status=el.value; }
+  save(); render();
+});
+document.addEventListener("submit", function(e){
+  var form = e.target.closest("[data-form]"); if(!form) return;
+  e.preventDefault();
+  var k = form.getAttribute("data-form"), fd = new FormData(form);
+  function val(n){ return String(fd.get(n)||"").trim(); }
+  if(k==="book"){
+    var id = "A-"+(D.n.appt++);
+    D.appts.push({id:id,cid:S.portal?"C1":undefined,cust:val("name"),addr:val("addr"),svc:val("svc"),date:val("date")||iso(1),win:Math.min(3,Math.max(0,+val("win")||0)),tech:"",status:"requested"});
+    S.booked=id; save(); render(); window.scrollTo(0,0); return;
+  }
+  if(k==="payfind"){
+    S.payId = val("id"); S.paidNow=false;
+    if(!findInv(S.payId)) S.flash={err:true,html:t("pay_none")};
+    render(); return;
+  }
+  if(k==="pay"){
+    var inv = findInv(S.payId); if(inv && inv.status!=="paid"){ inv.status="paid"; inv.paid=iso(0); S.paidNow=true; save(); }
+    render(); return;
+  }
+  if(k==="bid"){
+    D.projects.unshift({id:"P-"+(D.n.proj++),title:val("title"),cust:val("cust"),type:val("type"),stage:"bid",value:Math.max(0,Math.round(+val("value")||0)),tech:"",due:iso(14)});
+    save(); render(); return;
+  }
+  if(k==="expense"){
+    var amt = Math.round((+val("amount")||0)*100)/100;
+    if(amt>0) D.expenses.unshift({date:iso(0),cat:val("cat"),desc:val("desc"),amount:amt});
+    save(); render(); return;
+  }
+});
+window.addEventListener("hashchange", route);
+load(); route();
+})();
+</script>
+<noscript><p style="padding:2rem;font-family:sans-serif">Aphex Air is a demo site for a fictional company and needs JavaScript to run.</p></noscript>
+</body>
+</html>

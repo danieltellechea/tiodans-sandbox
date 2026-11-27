@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Chakra+Petch:wght@700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout: masthead with a shift clock (22:00 to 06:00 = progress), a row of five desks,
+     then two columns: ticket queue | open ticket + live terminal. One column on phones. */
+  --bg:#E3E7EB; --paper:#F9F8F4; --ink:#17212B; --muted:#566371; --line:#C3CAD2; --accent:#C8410B;
+  --ok:#1B7442; --bad:#B3261E;
+  --d-linux:#9A5A00; --d-ps:#1B5FC1; --d-mac:#0A766B; --d-code:#6E3CA8; --d-fix:#B2225A;
+  --term-bg:#0E161E; --term-ink:#D5DEE7; --term-dim:#8291A0;
+  --display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
+  --body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A1016; --paper:#141D27; --ink:#E5EBF1; --muted:#95A3B1; --line:#2A3644; --accent:#FF7F45;
+    --ok:#5BD08C; --bad:#FF8A80;
+    --d-linux:#F0AE4A; --d-ps:#7DB3FF; --d-mac:#5CD1C2; --d-code:#C19BF2; --d-fix:#FF85B3;
+    --term-bg:#05090D; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A1016; --paper:#141D27; --ink:#E5EBF1; --muted:#95A3B1; --line:#2A3644; --accent:#FF7F45;
+  --ok:#5BD08C; --bad:#FF8A80;
+  --d-linux:#F0AE4A; --d-ps:#7DB3FF; --d-mac:#5CD1C2; --d-code:#C19BF2; --d-fix:#FF85B3;
+  --term-bg:#05090D; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+code,kbd{font-family:var(--mono);font-size:.92em}
+.app{max-width:1180px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:18px}
+[data-desk="linux"]{--desk:var(--d-linux)} [data-desk="ps"]{--desk:var(--d-ps)} [data-desk="mac"]{--desk:var(--d-mac)}
+[data-desk="code"]{--desk:var(--d-code)} [data-desk="fix"]{--desk:var(--d-fix)}
+
+/* masthead */
+.top{display:flex;flex-wrap:wrap;gap:16px 40px;align-items:flex-end;justify-content:space-between;border-bottom:3px solid var(--ink);padding-bottom:14px}
+.brand h1{font-family:var(--display);font-weight:900;font-size:clamp(3rem,9vw,5.4rem);line-height:.86;margin:0;letter-spacing:.01em;text-transform:uppercase}
+.brand h1 span{color:var(--accent)}
+.brand p{margin:10px 0 0;max-width:46ch;color:var(--muted);font-size:.98rem}
+.clock{min-width:min(100%,320px);flex:0 1 360px;display:flex;flex-direction:column;gap:6px}
+.clock-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.clock-time{font-family:var(--mono);font-weight:600;font-size:2.4rem;line-height:1;font-variant-numeric:tabular-nums}
+.clock-meta{text-align:right;font-size:.86rem;color:var(--muted)}
+.clock-meta b{display:block;color:var(--ink);font-family:var(--display);font-size:1.35rem;letter-spacing:.04em;text-transform:uppercase;line-height:1.1}
+.night{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.night .track{flex:1;height:10px;border:1.5px solid var(--ink);background:repeating-linear-gradient(90deg,transparent 0 calc(12.5% - 1px),var(--line) calc(12.5% - 1px) 12.5%)}
+.night .fill{height:100%;width:0;background:var(--accent);transition:width .5s ease}
+
+/* desks */
+.desks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.desk{text-align:left;background:transparent;border:1.5px solid var(--line);border-top:5px solid var(--desk);padding:8px 12px 10px;border-radius:0 0 4px 4px;display:flex;flex-direction:column;gap:2px}
+.desk:hover{border-color:var(--desk)}
+.desk[aria-pressed="true"]{background:var(--paper);border-color:var(--ink);border-top-color:var(--desk)}
+.desk .k{font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.desk .n{font-family:var(--display);font-weight:700;font-size:1.5rem;line-height:1;text-transform:uppercase;letter-spacing:.03em}
+.desk .s{font-family:var(--mono);font-size:.74rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.desk .s b{color:var(--desk);font-weight:600}
+
+/* floor */
+.floor{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}
+.queue{order:-1}
+.queue h2,.sec-h{font-family:var(--display);font-weight:700;font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}
+.queue ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.q{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;text-align:left;background:transparent;border:0;border-left:4px solid transparent;padding:6px 8px;border-radius:0 3px 3px 0;font-size:.92rem}
+.q:hover{background:var(--paper)}
+.q[aria-current="true"]{background:var(--paper);border-left-color:var(--desk);font-weight:600}
+.q .no{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.q .st{font-family:var(--mono);font-size:.74rem;color:var(--muted)}
+.q.done .st{color:var(--ok);font-weight:600}
+.q.done .ti{color:var(--muted)}
+.restart{margin-top:14px;font-size:.82rem;color:var(--muted)}
+.restart button{background:none;border:0;padding:0;text-decoration:underline;color:inherit}
+.work{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+/* ticket */
+.ticket{background:var(--paper);border:1.5px solid var(--ink);border-left:8px solid var(--desk);border-radius:3px;padding:14px 18px 16px;display:flex;flex-direction:column;gap:10px}
+.tk-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.8rem;color:var(--muted);border-bottom:1.5px dashed var(--line);padding-bottom:8px}
+.tk-id{font-family:var(--mono);font-weight:600;color:var(--paper);background:var(--desk);padding:1px 8px;border-radius:2px}
+.tk-state{margin-left:auto;font-family:var(--mono);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.tk-state.closed{color:var(--ok)}
+.ticket h2{font-family:var(--display);font-weight:900;font-size:clamp(1.7rem,4vw,2.3rem);line-height:1;margin:2px 0 0;text-transform:uppercase;letter-spacing:.02em;text-wrap:balance}
+.tk-ask{margin:0;max-width:68ch}
+.learn{display:flex;flex-direction:column;gap:6px;margin:2px 0}
+.learn div{display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:4px 14px;align-items:baseline}
+.learn dt code,.ros code{background:var(--term-bg);color:var(--term-ink);padding:2px 8px;border-radius:3px;white-space:pre-wrap;overflow-wrap:anywhere;display:inline-block}
+.learn dd{margin:0;color:var(--muted);font-size:.93rem}
+dl{margin:0}
+.goal{margin:0;padding:8px 12px;border:1.5px solid var(--desk);border-radius:3px;font-weight:500}
+.goal b{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--desk);margin-right:8px}
+.tk-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{background:var(--ink);color:var(--paper);border:1.5px solid var(--ink);padding:6px 14px;border-radius:3px;font-weight:600;font-size:.92rem}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:hover{filter:brightness(1.15)}
+.hint{font-size:.93rem;margin:0}
+.done-box{border-top:1.5px dashed var(--line);padding-top:10px;display:flex;flex-direction:column;gap:10px}
+.done-box .won{margin:0;color:var(--ok);font-weight:600}
+.ros{width:100%;border-collapse:collapse;font-size:.9rem}
+.ros th{text-align:left;font-weight:500;color:var(--muted);padding:4px 12px 4px 0;white-space:nowrap;vertical-align:top;width:1%}
+.ros td{padding:4px 0}
+.ros tr.here th{color:var(--desk);font-weight:600}
+.ros-wrap{overflow-x:auto}
+.rule{margin:0;font-weight:600}
+.rule span{font-family:var(--mono);font-size:.74rem;text-transform:uppercase;letter-spacing:.08em;color:var(--desk);margin-right:8px}
+
+/* quiz */
+.snip{margin:0;background:var(--term-bg);color:var(--term-ink);font-family:var(--mono);font-size:.86rem;line-height:1.55;padding:12px 14px;border-radius:4px;overflow-x:auto;white-space:pre}
+.qq{margin:0;font-weight:600;font-size:1.05rem}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:10px;text-align:left;background:transparent;border:1.5px solid var(--line);border-radius:3px;padding:8px 12px;align-items:baseline}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt i{font-family:var(--mono);font-style:normal;font-weight:600;color:var(--muted)}
+.opt.wrong{border-color:var(--bad);color:var(--muted);text-decoration:line-through;cursor:default}
+.opt.right{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok);font-weight:600;cursor:default}
+.opt:disabled{cursor:default}
+.why{margin:0;max-width:70ch}
+.miss{margin:0;color:var(--bad);font-weight:600}
+
+/* terminal */
+.term{background:var(--term-bg);color:var(--term-ink);border-radius:6px;border:1.5px solid var(--ink);font-family:var(--mono);font-size:.86rem;line-height:1.5;overflow:hidden;--ta:#F2B04C}
+.term[data-shell="ps"]{--ta:#7DB3FF}.term[data-shell="mac"]{--ta:#5FD3C4}
+.term-bar{display:flex;align-items:center;gap:10px;padding:6px 12px;border-bottom:1px solid #223040;color:var(--term-dim);font-size:.76rem}
+.term-bar b{color:var(--ta);font-weight:600}
+.term-bar button{margin-left:auto;background:none;border:1px solid #2C3C4E;color:var(--term-dim);border-radius:3px;padding:1px 8px;font-family:var(--mono);font-size:.74rem}
+.term-bar button:hover{color:var(--term-ink)}
+.screen{height:clamp(220px,40vh,400px);overflow-y:auto;padding:10px 12px 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.screen div{min-height:1.5em}
+.screen .cmd b{color:var(--ta);font-weight:500}
+.screen .err{color:#FF9A8F}
+.screen .tip{color:#F3D774}
+.screen .note,.screen .sep{color:var(--term-dim)}
+.screen .sep{margin-top:6px}
+.screen .win{color:#7BE0A3;font-weight:600}
+.line{display:flex;gap:0;align-items:baseline;padding:4px 12px 10px;margin:0}
+.line label{color:var(--ta);white-space:pre;flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.line input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--term-ink);font:inherit;caret-color:var(--ta);padding:0}
+.term:focus-within{border-color:var(--ta)}
+.keys{margin:0;font-size:.8rem;color:var(--muted)}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 5px;background:var(--paper)}
+
+/* theme switch */
+.skins{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);margin-bottom:4px}
+.skins span{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;margin-right:2px}
+.skins button{background:transparent;border:1.5px solid var(--line);border-radius:3px;padding:2px 10px;font-size:.82rem}
+.skins button:hover{border-color:var(--ink)}
+.skins button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600}
+
+/* skin: cyberpunk (always dark) */
+:root[data-skin="cyber"]{
+  --bg:#07060F; --paper:#110F22; --ink:#ECE9FF; --muted:#9D97CC; --line:#2E2A57; --accent:#FF2E88;
+  --ok:#39FF9E; --bad:#FF5C7A;
+  --d-linux:#FCEE0A; --d-ps:#00E5FF; --d-mac:#B08CFF; --d-code:#39FF9E; --d-fix:#FF5C7A;
+  --term-bg:#04030A; --term-ink:#D9F7FF; --term-dim:#7F7AB0;
+  --display:'Chakra Petch','Big Shoulders Display','Arial Narrow',sans-serif;
+  color-scheme:dark;
+}
+:root[data-skin="cyber"] body{background-image:linear-gradient(rgba(255,46,136,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.05) 1px,transparent 1px);background-size:36px 36px}
+:root[data-skin="cyber"] .top{border-bottom-color:var(--accent);box-shadow:0 12px 24px -22px var(--accent)}
+:root[data-skin="cyber"] .brand h1{font-size:clamp(2.4rem,7vw,4.2rem);line-height:.95;text-shadow:0 0 22px rgba(255,46,136,.55),2px 0 0 rgba(0,229,255,.45)}
+:root[data-skin="cyber"] .clock-time{color:#00E5FF;text-shadow:0 0 14px rgba(0,229,255,.6)}
+:root[data-skin="cyber"] .night .track{border-color:var(--accent)}
+:root[data-skin="cyber"] .night .fill{box-shadow:0 0 12px var(--accent)}
+:root[data-skin="cyber"] .desk[aria-pressed="true"]{border-color:var(--desk);box-shadow:0 0 22px -8px var(--desk)}
+:root[data-skin="cyber"] .ticket{border-color:var(--desk);box-shadow:0 0 30px -12px var(--desk)}
+:root[data-skin="cyber"] .ticket h2{font-size:clamp(1.4rem,3.2vw,1.9rem);line-height:1.1}
+:root[data-skin="cyber"] .term{--ta:var(--desk);border-color:var(--desk);box-shadow:0 0 34px -10px var(--desk)}
+:root[data-skin="cyber"] .btn{background:var(--accent);border-color:var(--accent);color:#07060F;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+:root[data-skin="cyber"] .btn.ghost{background:transparent;color:var(--accent)}
+:root[data-skin="cyber"] .skins button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#07060F}
+:root[data-skin="cyber"] .learn dt code,:root[data-skin="cyber"] .ros code,:root[data-skin="cyber"] .snip{border:1px solid var(--line)}
+
+/* skin: authentic (each terminal wears its real default colours; page follows light or dark) */
+:root[data-skin="authentic"]{
+  --d-linux:light-dark(#B83A0E,#F47B4F); --d-ps:light-dark(#0057A8,#5CB8FF); --d-mac:light-dark(#55555B,#BDBDC4);
+}
+:root[data-skin="authentic"] .app[data-desk="linux"]{--term-bg:#000000;--term-ink:#E6E6E6;--term-dim:#8C8C8C}
+:root[data-skin="authentic"] .app[data-desk="ps"]{--term-bg:#012456;--term-ink:#F2F2F2;--term-dim:#A9BCE0}
+:root[data-skin="authentic"] .app[data-desk="mac"]{--term-bg:#1E1E1E;--term-ink:#F5F5F5;--term-dim:#9A9A9A}
+:root[data-skin="authentic"] .term{border-radius:8px}
+:root[data-skin="authentic"] .term-bar{border-bottom-color:transparent;color:#C9C9C9}
+:root[data-skin="authentic"] .term-bar button{border-color:rgba(255,255,255,.25);color:#D0D0D0}
+:root[data-skin="authentic"] .term[data-shell="linux"]{--ta:#8AE234;font-family:'Ubuntu Mono','DejaVu Sans Mono',var(--mono)}
+:root[data-skin="authentic"] .term[data-shell="linux"] .term-bar{background:#2C2C2C}
+:root[data-skin="authentic"] .term[data-shell="ps"]{--ta:#F9F1A5;font-family:Consolas,'Cascadia Mono','Lucida Console',var(--mono);border-radius:2px}
+:root[data-skin="authentic"] .term[data-shell="ps"] .term-bar{background:#0B1730}
+:root[data-skin="authentic"] .term[data-shell="ps"] .screen .cmd b,:root[data-skin="authentic"] .term[data-shell="ps"] .line label{color:#F2F2F2}
+:root[data-skin="authentic"] .term[data-shell="ps"] .screen .err{color:#FF8080}
+:root[data-skin="authentic"] .term[data-shell="mac"]{--ta:#F5F5F5;font-family:'SF Mono',Menlo,Monaco,var(--mono);border-radius:10px}
+:root[data-skin="authentic"] .term[data-shell="mac"] .term-bar{background:#383838}
+:root[data-skin="authentic"] .term[data-shell="mac"] .term-bar::before{content:"";width:11px;height:11px;border-radius:50%;background:#FF5F57;box-shadow:17px 0 0 #FEBC2E,34px 0 0 #28C840;margin-right:38px;flex:none}
+:root[data-skin="authentic"] .term[data-shell="mac"] .screen .cmd b{font-weight:600}
+
+@media (max-width:860px){
+  .floor{grid-template-columns:minmax(0,1fr)}
+  .queue{order:0}
+  .learn div{grid-template-columns:minmax(0,1fr)}
+  .desks{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){.night .fill{transition:none}}
+</style>
+<script>try{var k=localStorage.getItem("night-shift-skin");if(k==="cyber"||k==="authentic")document.documentElement.dataset.skin=k;}catch(e){}</script>
+</head>
+<body>
+<div class="app" id="app" data-desk="linux">
+  <header class="top">
+    <div class="brand">
+      <h1>Command <span>Desk</span></h1>
+      <p>You are the new hire on the IT support desk. Three machines, a code review pile and a pager. Close tickets by typing real commands and work your way up to team lead.</p>
+    </div>
+    <div class="clock">
+      <div class="skins" id="skins" role="group" aria-label="Theme"><span>Theme</span><button type="button" data-skin="shift">Classic</button><button type="button" data-skin="cyber">Cyberpunk</button><button type="button" data-skin="authentic">Authentic</button></div>
+      <div class="clock-row">
+        <div class="clock-time" id="clk">0%</div>
+        <div class="clock-meta"><b id="rank">Trainee</b><span id="xp">0 XP</span></div>
+      </div>
+      <div class="night"><span>Start</span><div class="track"><div class="fill" id="fill"></div></div><span>Done</span></div>
+    </div>
+  </header>
+  <nav class="desks" id="desks" aria-label="Desks"></nav>
+  <main class="floor">
+    <section class="work" id="work">
+      <div id="card"></div>
+      <div id="stage"></div>
+      <p class="keys" id="keys"><kbd>Enter</kbd> run &nbsp; <kbd>Tab</kbd> complete a file name &nbsp; <kbd>&uarr;</kbd> <kbd>&darr;</kbd> previous commands. The machine is simulated, so nothing you type can hurt a real computer.</p>
+    </section>
+    <aside class="queue">
+      <h2 id="qh">Ticket queue</h2>
+      <ol id="queue"></ol>
+      <p class="restart" id="restart"><button type="button" data-act="reset">Start over</button></p>
+    </aside>
+  </main>
+</div>
+<script>
+/*ENGINE-START*/
+const D=(c={})=>({t:'d',c}), F=(v='',x=false)=>({t:'f',v,x});
+class ShErr extends Error{constructor(m,tip){super(m);this.tip=tip;}}
+const LOG=`2026-11-10 01:02 INFO  nightly backup started
+2026-11-10 01:09 INFO  backup finished, 3 files
+2026-11-10 01:40 WARN  disk at 81 percent
+2026-11-10 02:14 ERROR printer queue stalled: job 7781
+2026-11-10 02:15 INFO  retrying job 7781
+2026-11-10 02:31 ERROR printer queue stalled: job 7781
+2026-11-10 03:05 INFO  heartbeat ok
+2026-11-10 03:35 INFO  heartbeat ok
+`;
+const NOTES='Notes for the new hire\n- Coffee is in the second drawer.\n- The printer lies about being out of paper.\n- Never run a delete command you do not understand.\n';
+const scriptName=sh=>sh==='ps'?'backup.ps1':'backup.sh';
+function newMachine(shell){
+  const homeDir=D({
+    'notes.txt':F(NOTES),
+    '.config':F('theme=dark\noperator=sam\n'),
+    projects:D({site:D({'index.html':F('<h1>Harbor Print Co.</h1>\n'),'style.css':F('h1 { color: navy; }\n')}),'todo.txt':F('fix footer\nupdate prices\n')}),
+    logs:D({'app.log':F(LOG),'old.log':F('2026-11-09 23:58 INFO  log rotated\n')}),
+    Downloads:D({'report-draft.txt':F('Q3 print volume: up 12 percent\n'),'junk.tmp':F('xxxxxxxx\n')}),
+    scripts:D({[scriptName(shell)]:F(shell==='ps'?'Write-Output "Backing up..."\n':'#!/bin/sh\necho "Backing up..."\n')})
+  });
+  const home=shell==='linux'?['home','sam']:['Users','sam'];
+  const root=D({[home[0]]:D({sam:homeDir})});
+  if(shell==='linux'){root.c.etc=D({hostname:F('ember\n')});root.c.tmp=D();}
+  if(shell==='mac'){root.c.Applications=D();}
+  if(shell==='ps'){root.c.Windows=D();root.c['Program Files']=D();}
+  const procs=[
+    {Id:1,Name:shell==='ps'?'System':shell==='mac'?'launchd':'systemd',CPU:0.1},
+    {Id:312,Name:'sshd',CPU:0.2},{Id:845,Name:'nginx',CPU:2.1},
+    {Id:4242,Name:'reportgen',CPU:98.7},
+    {Id:5120,Name:shell==='ps'?'pwsh':shell==='mac'?'zsh':'bash',CPU:0.3}];
+  return {shell,root,home,cwd:[...home],procs,hist:[],installed:{},clip:''};
+}
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+function parts(S,p){
+  p=String(p);
+  if(S.shell==='ps')p=p.replace(/\\/g,'/').replace(/^[a-zA-Z]:/,'');
+  let base;
+  if(p==='~'||p.startsWith('~/')){base=[...S.home];p=p.slice(1);}
+  else if(p.startsWith('/'))base=[];
+  else base=[...S.cwd];
+  for(const s of p.split('/')){if(!s||s==='.')continue;if(s==='..')base.pop();else base.push(s);}
+  return base;
+}
+function keyOf(S,dir,name){
+  if(has(dir.c,name))return name;
+  if(S.shell==='linux')return null;
+  const l=name.toLowerCase();const k=Object.keys(dir.c).find(k=>k.toLowerCase()===l);
+  return k===undefined?null:k;
+}
+function node(S,pp){let n=S.root;for(let i=0;i<pp.length;i++){if(n.t!=='d')return null;const k=keyOf(S,n,pp[i]);if(k==null)return null;pp[i]=k;n=n.c[k];}return n;}
+function look(S,p){const pp=parts(S,p);const n=node(S,pp);const par=pp.length?node(S,pp.slice(0,-1)):null;return{pp,n,par:par&&par.t==='d'?par:null,name:pp[pp.length-1]};}
+function disp(S,pp){return S.shell==='ps'?'C:\\'+pp.join('\\'):'/'+pp.join('/');}
+function tilde(S,pp){const h=S.home.join('/'),c=pp.join('/');if(c===h)return'~';if(c.startsWith(h+'/'))return'~'+(S.shell==='ps'?'\\':'/')+pp.slice(S.home.length).join(S.shell==='ps'?'\\':'/');return disp(S,pp);}
+function prompt(S){
+  if(S.shell==='ps')return'PS '+disp(S,S.cwd)+'> ';
+  if(S.shell==='mac'){const t=tilde(S,S.cwd);return'sam@tide '+(t==='~'||t==='/'?t:S.cwd[S.cwd.length-1])+' % ';}
+  return'sam@ember:'+tilde(S,S.cwd)+'$ ';
+}
+const linesOf=t=>{t=String(t).replace(/\n$/,'');return t===''?[]:t.split('\n');};
+const clone=n=>n.t==='f'?F(n.v,n.x):D(Object.fromEntries(Object.entries(n.c).map(([k,v])=>[k,clone(v)])));
+function fmtProcs(ps){let o='\n'+'Id'.padStart(7)+'CPU(s)'.padStart(9)+' ProcessName\n'+'--'.padStart(7)+'------'.padStart(9)+' -----------\n';for(const p of ps)o+=String(p.Id).padStart(7)+p.CPU.toFixed(2).padStart(9)+' '+p.Name+'\n';return o;}
+const txt=inp=>inp?(inp.procs?fmtProcs(inp.procs):inp.text||''):'';
+function eNF(S,a,p){
+  if(S.shell==='ps')return new ShErr(`${a.label}: Cannot find path '${disp(S,parts(S,p))}' because it does not exist.`);
+  if(a.op==='cd')return new ShErr(S.shell==='mac'?`cd: no such file or directory: ${p}`:`bash: cd: ${p}: No such file or directory`);
+  if(S.shell==='linux'&&(a.op==='cp'||a.op==='mv'))return new ShErr(`${a.label}: cannot stat '${p}': No such file or directory`);
+  if(S.shell==='linux'&&a.op==='rm')return new ShErr(`rm: cannot remove '${p}': No such file or directory`);
+  return new ShErr(`${a.label}: ${p}: No such file or directory`);
+}
+const eDir=(S,a,p)=>new ShErr(S.shell==='ps'?`${a.label}: Access to the path '${disp(S,parts(S,p))}' is denied. It is a folder, not a file.`:`${a.label}: ${p}: Is a directory`);
+function readFiles(S,a,list){let out='';for(const p of list){const l=look(S,p);if(!l.n)throw eNF(S,a,p);if(l.n.t==='d')throw eDir(S,a,p);out+=l.n.v;}return out;}
+function source(S,a,inp,files){
+  if(files.length)return readFiles(S,a,files);
+  if(inp)return txt(inp);
+  throw new ShErr(`${a.label}: give it a file name, or pipe something into it with |`);
+}
+const num=v=>v==null?undefined:(Number.isFinite(+v)?+v:undefined);
+const HELP={
+  pwd:['print the name of the current folder','pwd','Get-Location'],
+  ls:['list the contents of a folder','ls [-a] [-l] [folder]','Get-ChildItem [[-Path] <string>] [-Force]'],
+  cd:['change the current folder','cd [folder]      (.. is up one level, ~ is home)','Set-Location [[-Path] <string>]'],
+  mkdir:['create a folder','mkdir [-p] folder','New-Item -ItemType Directory [-Path] <string>'],
+  rmdir:['remove an empty folder','rmdir folder','Remove-Item [-Path] <string>'],
+  touch:['create an empty file','touch file','New-Item [-ItemType File] [-Path] <string> [-Value <string>]'],
+  cat:['print the contents of a file','cat file...','Get-Content [-Path] <string> [-TotalCount <int>] [-Tail <int>]'],
+  echo:['print text','echo text      (add > file to write, >> file to append)','Write-Output <string>'],
+  setc:['write text to a file, replacing what was there',null,'Set-Content [-Path] <string> [-Value] <string>'],
+  addc:['append text to a file',null,'Add-Content [-Path] <string> [-Value] <string>'],
+  cp:['copy a file or folder','cp [-r] source destination','Copy-Item [-Path] <string> [-Destination] <string> [-Recurse]'],
+  mv:['move or rename a file or folder','mv source destination','Move-Item [-Path] <string> [-Destination] <string>'],
+  ren:['rename a file or folder',null,'Rename-Item [-Path] <string> [-NewName] <string>'],
+  rm:['delete files or folders. There is no undo','rm [-r] [-f] file...','Remove-Item [-Path] <string> [-Recurse] [-Force]'],
+  grep:['print the lines that match a pattern','grep [-i] [-n] [-c] [-v] [-r] pattern [file...]','Select-String [-Pattern] <string> [-Path] <string> [-CaseSensitive]'],
+  head:['print the first lines of a file','head [-n count] [file]',null],
+  tail:['print the last lines of a file','tail [-n count] [file]',null],
+  wc:['count lines, words and characters','wc [-l] [file]','Measure-Object [-Line]'],
+  sort:['sort lines or objects','sort [-r] [file]','Sort-Object [[-Property] <string>] [-Descending]'],
+  select:['keep only the first or last items',null,'Select-Object [-First <int>] [-Last <int>]'],
+  ps:['list running processes','ps','Get-Process [[-Name] <string>]'],
+  kill:['stop a process','kill pid','Stop-Process [-Id] <int>  |  Stop-Process -Name <string>'],
+  pkill:['stop processes by name','pkill name',null],
+  chmod:['change file permissions','chmod mode file      (chmod +x script.sh makes a script runnable)',null],
+  help:['show the manual for a command','man command','Get-Help <command>'],
+  gcm:['find commands by name',null,'Get-Command [[-Name] <string>]      (wildcards allowed: *Item*)'],
+  gal:['show what an alias stands for',null,'Get-Alias [[-Name] <string>]'],
+  open:['open a file or folder in its default app','open path      (xdg-open on Linux)','Invoke-Item [-Path] <string>'],
+  pbcopy:['copy piped text to the clipboard','command | pbcopy','Set-Clipboard [-Value] <string>'],
+  pbpaste:['print the clipboard','pbpaste','Get-Clipboard'],
+  clear:['clear the screen','clear','Clear-Host'],
+  history:['list the commands you have run','history','Get-History'],
+  whoami:['print your user name','whoami','whoami']
+};
+const UNIX={pwd:'pwd',ls:'ls',cd:'cd',mkdir:'mkdir',rmdir:'rmdir',touch:'touch',cat:'cat',echo:'echo',cp:'cp',mv:'mv',rm:'rm',grep:'grep',head:'head',tail:'tail',wc:'wc',sort:'sort',man:'help',help:'help',ps:'ps',kill:'kill',pkill:'pkill',killall:'pkill',clear:'clear',history:'history',whoami:'whoami',chmod:'chmod',bash:'sh',sh:'sh',zsh:'sh',exit:'exit',apt:'apt','apt-get':'apt','xdg-open':'open',open:'open',pbcopy:'pbcopy',pbpaste:'pbpaste',brew:'brew'};
+const ONLY={apt:'linux','apt-get':'linux','xdg-open':'linux',open:'mac',pbcopy:'mac',pbpaste:'mac',brew:'mac'};
+const XTIP={open:'open is macOS. On Linux the command is xdg-open.',pbcopy:'pbcopy is macOS. Linux has no built-in clipboard command (xclip is a common add-on).',pbpaste:'pbpaste is macOS. Linux has no built-in clipboard command (xclip is a common add-on).',brew:'brew is the macOS package manager. On this machine use: sudo apt install <name>',apt:'apt belongs to Debian and Ubuntu Linux. On a Mac use: brew install <name>','apt-get':'apt-get belongs to Debian and Ubuntu Linux. On a Mac use: brew install <name>','xdg-open':'xdg-open is Linux. On macOS the command is open.'};
+const UNAME={pwd:'pwd',ls:'ls',cd:'cd',cat:'cat',echo:'echo',cp:'cp',mv:'mv',ren:'mv',rm:'rm',grep:'grep',wc:'wc -l',sort:'sort',select:'head or tail',help:'man',ps:'ps',kill:'kill',clear:'clear',history:'history',newitem:'touch (for files) or mkdir (for folders)',setc:'echo "text" > file',addc:'echo "text" >> file',gcm:'man',gal:'alias',open:'open (macOS) or xdg-open (Linux)',pbcopy:'pbcopy (macOS)',pbpaste:'pbpaste (macOS)'};
+const PS_CMDLETS=['Get-Location','Get-ChildItem','Set-Location','New-Item','Get-Content','Set-Content','Add-Content','Write-Output','Write-Host','Copy-Item','Move-Item','Rename-Item','Remove-Item','Select-String','Measure-Object','Sort-Object','Select-Object','Get-Help','Get-Command','Get-Process','Stop-Process','Clear-Host','Get-History','Get-Alias','Invoke-Item','Set-Clipboard','Get-Clipboard'];
+const PROPER=Object.fromEntries(PS_CMDLETS.map(c=>[c.toLowerCase(),c]));
+const PS_OP={'get-location':'pwd','get-childitem':'ls','set-location':'cd','new-item':'newitem','get-content':'cat','set-content':'setc','add-content':'addc','write-output':'echo','write-host':'echo','copy-item':'cp','move-item':'mv','rename-item':'ren','remove-item':'rm','select-string':'grep','measure-object':'wc','sort-object':'sort','select-object':'select','get-help':'help','get-command':'gcm','get-process':'ps','stop-process':'kill','clear-host':'clear','get-history':'history','get-alias':'gal','invoke-item':'open','set-clipboard':'pbcopy','get-clipboard':'pbpaste'};
+const PS_ALIAS={pwd:'get-location',gl:'get-location',ls:'get-childitem',dir:'get-childitem',gci:'get-childitem',cd:'set-location',sl:'set-location',chdir:'set-location',ni:'new-item',cat:'get-content',gc:'get-content',type:'get-content',sc:'set-content',ac:'add-content',echo:'write-output',write:'write-output',cp:'copy-item',copy:'copy-item',cpi:'copy-item',mv:'move-item',move:'move-item',mi:'move-item',ren:'rename-item',rni:'rename-item',rm:'remove-item',del:'remove-item',erase:'remove-item',rd:'remove-item',ri:'remove-item',rmdir:'remove-item',sls:'select-string',measure:'measure-object',sort:'sort-object',select:'select-object',help:'get-help',man:'get-help',gcm:'get-command',ps:'get-process',gps:'get-process',kill:'stop-process',spps:'stop-process',cls:'clear-host',clear:'clear-host',history:'get-history',h:'get-history',ghy:'get-history',gal:'get-alias',ii:'invoke-item',scb:'set-clipboard',gcb:'get-clipboard'};
+const PS_PARAMS=['path','destination','itemtype','name','value','totalcount','head','first','tail','last','pattern','newname','id','property','force','recurse','descending','line','casesensitive','hidden'];
+const PS_SW=new Set(['force','recurse','descending','line','casesensitive','hidden']);
+const PSTIP={touch:'In PowerShell, create a file with: New-Item file.txt',grep:'In PowerShell, search text with: Select-String pattern file',head:'In PowerShell: Get-Content file -TotalCount 5',tail:'In PowerShell: Get-Content file -Tail 5',wc:'In PowerShell, count lines with: ... | Measure-Object -Line',chmod:'Windows has no execute bit. Run a script with .\\name.ps1',apt:'apt is Linux. On Windows try: winget install <app>',brew:'brew is macOS. On Windows try: winget install <app>',open:'In PowerShell: Invoke-Item path',pbcopy:'In PowerShell: ... | Set-Clipboard',pbpaste:'In PowerShell: Get-Clipboard',pkill:'In PowerShell: Stop-Process -Name name',killall:'In PowerShell: Stop-Process -Name name','xdg-open':'In PowerShell: Invoke-Item path'};
+function near(a,b){
+  if(a===b||Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;
+  while(i<a.length&&j<b.length){
+    if(a[i]===b[j]){i++;j++;continue;}
+    if(++d>1)return false;
+    if(a.length>b.length)i++;else if(a.length<b.length)j++;
+    else if(a[i]===b[j+1]&&a[i+1]===b[j]){i+=2;j+=2;}else{i++;j++;}
+  }
+  return d+(a.length-i)+(b.length-j)<=1;
+}
+function unknownU(S,name){
+  const low=name.toLowerCase();let tip;
+  const other=PS_OP[low]||(!UNIX[low]&&PS_OP[PS_ALIAS[low]]);
+  if(ONLY[name]&&ONLY[name]!==S.shell)tip=XTIP[name];
+  else if(other&&UNAME[other])tip=`That is a PowerShell command. On this machine use: ${UNAME[other]}`;
+  else{
+    const c=Object.keys(UNIX).filter(k=>!ONLY[k]||ONLY[k]===S.shell).find(c=>near(low,c));
+    if(c)tip=`Check the spelling. Did you mean ${c}?`;
+    else if(look(S,name).n)tip=`The shell only looks for programs in the folders listed in PATH. To run a file in this folder, type ./${name}`;
+  }
+  throw new ShErr(S.shell==='mac'?`zsh: command not found: ${name}`:`${name}: command not found`,tip);
+}
+function unknownPS(S,name){
+  const low=name.toLowerCase();let tip=PSTIP[low];
+  if(!tip&&/\.ps1$/i.test(name)&&look(S,name).n)tip=`PowerShell does not run files from the current folder by name alone. Type .\\${name}`;
+  if(!tip){const c=[...Object.keys(PS_OP),...Object.keys(PS_ALIAS)].find(c=>near(low,c));if(c)tip=`Check the spelling. Did you mean ${PROPER[c]||c}?`;}
+  throw new ShErr(`${name}: The term '${name}' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again.`,tip);
+}
+function parseUnix(S,t){
+  let i=0,sudo=false;
+  if(t[0].v==='sudo'&&!t[0].q){sudo=true;i=1;if(!t[1])throw new ShErr('usage: sudo command');}
+  const name=t[i].v,rest=t.slice(i+1);
+  const a={pos:[],f:{},label:name,sudo};
+  if(name.includes('/'))return{op:'exec',a:{...a,pos:[name]}};
+  let op=has(UNIX,name)?UNIX[name]:null;
+  if(op&&ONLY[name]&&ONLY[name]!==S.shell)op=null;
+  if(!op){if(S.installed[name])return{op:'prog',a};unknownU(S,name);}
+  if(op==='echo'||op==='chmod'){a.pos=rest.map(x=>x.v);return{op,a};}
+  for(let j=0;j<rest.length;j++){
+    const k=rest[j],v=k.v;
+    if(k.q||!/^-./.test(v)){a.pos.push(v);continue;}
+    if(v==='--help')return{op:'help',a:{...a,pos:[name]}};
+    if(/^-\d+$/.test(v)){a.n=+v.slice(1);continue;}
+    if((op==='head'||op==='tail')&&/^-n\d*$/.test(v)){a.n=v.length>2?+v.slice(2):+(rest[++j]||{}).v;if(!(a.n>=0))throw new ShErr(`${name}: invalid number of lines`);continue;}
+    for(const c of v.replace(/^-+/,''))a.f[c]=true;
+  }
+  if(a.f.A)a.f.a=true;if(a.f.R)a.f.r=true;
+  return{op,a};
+}
+function parsePS(S,t){
+  const name=t[0].v,low=name.toLowerCase();
+  if(t[0].q)return{op:'echo',a:{pos:t.map(x=>x.v),f:{},label:'Write-Output'}};
+  if(/[\\/]/.test(name))return{op:'exec',a:{pos:[name],f:{},label:name}};
+  if(low==='sudo')throw new ShErr(`sudo: The term 'sudo' is not recognized as a name of a cmdlet, function, script file, or executable program.`,'Windows has no sudo by default. For admin rights, open PowerShell with "Run as administrator".');
+  let op,label;const cm=has(PS_ALIAS,low)?PS_ALIAS[low]:low;
+  if(low==='mkdir'||low==='md'){op='mkdir';label='New-Item';}
+  else if(low==='whoami'){op='whoami';label='whoami';}
+  else if(low==='exit'){op='exit';label='exit';}
+  else if(has(PS_OP,cm)){op=PS_OP[cm];label=PROPER[cm];}
+  else unknownPS(S,name);
+  const P={},pos=[];
+  for(let i=1;i<t.length;i++){
+    const tk=t[i];
+    if(!tk.q&&/^-[A-Za-z]/.test(tk.v)){
+      const k=tk.v.slice(1).toLowerCase();const full=PS_PARAMS.find(p=>p===k)||(k.length>=3?PS_PARAMS.find(p=>p.startsWith(k)):undefined);
+      if(!full)throw new ShErr(`${label}: A parameter cannot be found that matches parameter name '${tk.v.slice(1)}'.`,'PowerShell parameters are spelled out, like -Force or -Recurse. Get-Help '+label+' lists them.');
+      if(PS_SW.has(full))P[full]=true;
+      else{const nx=t[++i];if(!nx)throw new ShErr(`${label}: Missing an argument for parameter '${full}'.`);P[full]=nx.v;}
+    }else pos.push(tk.v);
+  }
+  const a={pos:[],f:{},label,P};
+  const g=(k,i)=>P[k]!=null?P[k]:pos[i];
+  const one=v=>v==null?[]:[v];
+  const second=()=>P.path!=null?pos[0]:pos[1];
+  switch(op){
+    case'ls':a.pos=one(g('path',0));a.f.a=!!(P.force||P.hidden);break;
+    case'cd':a.pos=one(g('path',0));break;
+    case'newitem':{
+      const ty=String(P.itemtype||'file').toLowerCase();
+      const p=P.path!=null&&P.name!=null?P.path+'/'+P.name:(P.path!=null?P.path:P.name!=null?P.name:pos[0]);
+      if(p==null)throw new ShErr('New-Item: Supply a value for the Path parameter, for example: New-Item notes.txt');
+      a.pos=[p];a.strict=true;
+      if(ty.startsWith('dir')){op='mkdir';a.f.p=true;}else{op='touch';a.value=P.value!=null?P.value:pos[1];}
+      break;}
+    case'mkdir':a.pos=pos.length?pos:one(P.path);a.f.p=true;a.strict=true;break;
+    case'cat':a.pos=one(g('path',0));a.headN=num(P.totalcount!=null?P.totalcount:P.head!=null?P.head:P.first);a.tailN=num(P.tail!=null?P.tail:P.last);break;
+    case'setc':case'addc':a.pos=one(g('path',0));a.value=P.value!=null?P.value:second();break;
+    case'echo':a.pos=pos;break;
+    case'cp':case'mv':a.pos=[g('path',0),P.destination!=null?P.destination:second()].filter(x=>x!=null);a.f.r=!!P.recurse;break;
+    case'ren':a.pos=[g('path',0),P.newname!=null?P.newname:second()].filter(x=>x!=null);break;
+    case'rm':a.pos=P.path!=null?[P.path,...pos]:pos;a.f.r=!!P.recurse;a.f.f=!!P.force;break;
+    case'grep':{const pat=P.pattern!=null?P.pattern:pos[0];const files=P.path!=null?[P.path]:pos.slice(P.pattern!=null?0:1);a.pos=[pat,...files].filter(x=>x!=null);a.f.i=!P.casesensitive;a.ps=true;break;}
+    case'wc':a.f.l=!!P.line;a.ps=true;break;
+    case'sort':a.prop=P.property!=null?P.property:pos[0];a.f.r=!!P.descending;break;
+    case'select':a.first=num(P.first!=null?P.first:P.head);a.last=num(P.last!=null?P.last:P.tail);break;
+    case'help':case'gcm':case'gal':a.pos=one(P.name!=null?P.name:pos[0]);break;
+    case'ps':a.name=P.name!=null?P.name:pos[0];break;
+    case'kill':a.id=P.id!=null?P.id:pos[0];a.name=P.name;break;
+    case'open':a.pos=one(g('path',0));break;
+    case'pbcopy':a.value=P.value!=null?P.value:(pos.length?pos.join(' '):undefined);break;
+  }
+  return{op,a};
+}
+function protect(S,pp,what){
+  const h=S.home;
+  if(pp.length<=h.length&&pp.every((x,i)=>x===h[i]))throw new ShErr(`Blocked by the simulator: that would ${what} your whole home folder or the system above it.`,'On a real machine this runs without asking, and there is no undo. Always read a delete or move command twice.');
+}
+function place(S,a,srcName,n,dstPath){
+  const d=look(S,dstPath);
+  if(d.n&&d.n.t==='d'){d.n.c[srcName]=n;return;}
+  if(!d.par)throw eNF(S,a,dstPath);
+  d.par.c[d.name]=n;
+}
+const OPS={
+  pwd(S){const p=disp(S,S.cwd);return S.shell==='ps'?`\nPath\n----\n${p}\n`:p;},
+  ls(S,a){
+    const p=a.pos[0]||'.';const l=look(S,p);if(!l.n)throw eNF(S,a,p);
+    let ent=l.n.t==='f'?[[l.name,l.n]]:Object.keys(l.n.c).sort((x,y)=>x.toLowerCase()<y.toLowerCase()?-1:1).map(k=>[k,l.n.c[k]]);
+    if(l.n.t==='d'&&!a.f.a)ent=ent.filter(([k])=>!k.startsWith('.'));
+    if(S.shell==='ps'){
+      if(!a.last)return ent.map(e=>e[0]).join('\n');
+      if(!ent.length)return'';
+      let o=`\n    Directory: ${disp(S,l.n.t==='d'?l.pp:l.pp.slice(0,-1))}\n\n`+'Mode'.padEnd(8)+'Length'.padStart(12)+' Name\n'+'----'.padEnd(8)+'------'.padStart(12)+' ----\n';
+      for(const[k,n]of ent){const hid=k.startsWith('.')?'h':'-';o+=(n.t==='d'?`d--${hid}-`:`-a-${hid}-`).padEnd(8)+(n.t==='f'?String(n.v.length):'').padStart(12)+' '+k+'\n';}
+      return o;
+    }
+    if(a.f.l)return ent.map(([k,n])=>{const x=n.t==='d'||n.x?'x':'-';return`${n.t==='d'?'d':'-'}rw${x}r-${x}r-${x}  sam  ${String(n.t==='f'?n.v.length:64).padStart(5)}  ${k}${n.t==='d'?'/':''}`;}).join('\n');
+    const names=ent.map(([k,n])=>k+(n.t==='d'?'/':''));
+    if(a.f.a&&l.n.t==='d')names.unshift('./','../');
+    return names.join(a.last?'  ':'\n');
+  },
+  cd(S,a){
+    const p=a.pos[0]||'~';const l=look(S,p);if(!l.n)throw eNF(S,a,p);
+    if(l.n.t!=='d')throw new ShErr(S.shell==='ps'?`Set-Location: Cannot find path '${disp(S,l.pp)}' because it is a file, not a folder.`:S.shell==='mac'?`cd: not a directory: ${p}`:`bash: cd: ${p}: Not a directory`);
+    S.cwd=l.pp;return'';
+  },
+  mkdir(S,a){
+    if(!a.pos.length)throw new ShErr(`${a.label}: missing folder name`);
+    for(const p of a.pos){
+      const l=look(S,p);
+      if(l.n){if(a.f.p&&!a.strict)continue;throw new ShErr(S.shell==='ps'?`New-Item: An item with the specified name ${disp(S,l.pp)} already exists.`:S.shell==='mac'?`mkdir: ${p}: File exists`:`mkdir: cannot create directory '${p}': File exists`);}
+      if(a.f.p){let n=S.root;for(const seg of l.pp){const k=keyOf(S,n,seg);if(k==null){n.c[seg]=D();n=n.c[seg];}else{n=n.c[k];if(n.t!=='d')throw eNF(S,a,p);}}}
+      else{if(!l.par)throw eNF(S,a,p);l.par.c[l.name]=D();}
+    }
+    return'';
+  },
+  rmdir(S,a){
+    for(const p of a.pos){const l=look(S,p);if(!l.n)throw eNF(S,a,p);if(l.n.t!=='d')throw new ShErr(`rmdir: ${p}: Not a directory`);if(Object.keys(l.n.c).length)throw new ShErr(`rmdir: ${p}: Directory not empty`,'rmdir only removes empty folders. rm -r removes a folder and everything inside it.');protect(S,l.pp,'delete');delete l.par.c[l.name];}
+    return'';
+  },
+  touch(S,a){
+    if(!a.pos.length)throw new ShErr(`${a.label}: missing file name`);
+    for(const p of a.pos){
+      const l=look(S,p);
+      if(l.n){if(a.strict)throw new ShErr(`New-Item: The file '${disp(S,l.pp)}' already exists.`);continue;}
+      if(!l.par)throw eNF(S,a,p);
+      l.par.c[l.name]=F(a.value!=null?a.value+'\n':'');
+    }
+    return'';
+  },
+  cat(S,a,inp){
+    let t=source(S,a,inp,a.pos);
+    if(a.headN!=null)t=linesOf(t).slice(0,a.headN).join('\n');
+    else if(a.tailN!=null)t=linesOf(t).slice(-a.tailN||linesOf(t).length).join('\n');
+    return t;
+  },
+  echo(S,a){return a.pos.join(' ');},
+  setc(S,a,inp){return OPS._write(S,a,inp,false);},
+  addc(S,a,inp){return OPS._write(S,a,inp,true);},
+  _write(S,a,inp,append){
+    const p=a.pos[0];if(p==null)throw new ShErr(`${a.label}: Supply a file path.`);
+    const v=a.value!=null?a.value:(inp?txt(inp).replace(/\n$/,''):null);
+    if(v==null)throw new ShErr(`${a.label}: Supply the text to write, for example: ${a.label} ${p} "some text"`);
+    writeFile(S,a,p,v+'\n',append);return'';
+  },
+  cp(S,a){
+    if(a.pos.length<2)throw new ShErr(`${a.label}: needs a source and a destination`);
+    const s=look(S,a.pos[0]);if(!s.n)throw eNF(S,a,a.pos[0]);
+    if(s.n.t==='d'&&!a.f.r)throw new ShErr(S.shell==='ps'?`Copy-Item: '${a.pos[0]}' is a folder. Add -Recurse to copy it and its contents.`:`cp: -r not specified; omitting directory '${a.pos[0]}'`);
+    place(S,a,s.name,clone(s.n),a.pos[1]);return'';
+  },
+  mv(S,a){
+    if(a.pos.length<2)throw new ShErr(`${a.label}: needs a source and a destination`);
+    const s=look(S,a.pos[0]);if(!s.n)throw eNF(S,a,a.pos[0]);
+    protect(S,s.pp,'move');
+    const n=s.n;delete s.par.c[s.name];
+    try{place(S,a,s.name,n,a.pos[1]);}catch(e){s.par.c[s.name]=n;throw e;}
+    return'';
+  },
+  ren(S,a){
+    if(a.pos.length<2)throw new ShErr('Rename-Item: needs a path and a new name');
+    const s=look(S,a.pos[0]);if(!s.n)throw eNF(S,a,a.pos[0]);
+    protect(S,s.pp,'rename');
+    if(/[\\/]/.test(a.pos[1]))throw new ShErr('Rename-Item: The new name must be a name only, not a path. Use Move-Item to move.');
+    const n=s.n;delete s.par.c[s.name];s.par.c[a.pos[1]]=n;return'';
+  },
+  rm(S,a){
+    if(!a.pos.length)throw new ShErr(`${a.label}: missing file name`);
+    for(const p of a.pos){
+      const l=look(S,p);
+      if(!l.n){if(a.f.f)continue;throw eNF(S,a,p);}
+      protect(S,l.pp,'delete');
+      if(l.n.t==='d'&&!a.f.r){
+        if(S.shell==='ps'){if(Object.keys(l.n.c).length)throw new ShErr(`Remove-Item: The item at ${disp(S,l.pp)} has children and the -Recurse parameter was not specified.`);}
+        else throw new ShErr(S.shell==='mac'?`rm: ${p}: is a directory`:`rm: cannot remove '${p}': Is a directory`,'To delete a folder and everything in it, add -r. Be sure first.');
+      }
+      delete l.par.c[l.name];
+      const c=S.cwd.join('/'),d=l.pp.join('/');
+      if(c===d||c.startsWith(d+'/'))S.cwd=l.pp.slice(0,-1);
+    }
+    return'';
+  },
+  grep(S,a,inp){
+    const pat=a.pos[0];if(pat==null)throw new ShErr(`${a.label}: missing a pattern to search for`);
+    let re;try{re=new RegExp(pat,a.f.i?'i':'');}catch(e){re=new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),a.f.i?'i':'');}
+    const src=[];const files=a.pos.slice(1);
+    const add=(label,p)=>{const l=look(S,p);if(!l.n)throw eNF(S,a,p);
+      if(l.n.t==='d'){if(!a.f.r)throw new ShErr(S.shell==='ps'?`Select-String: The path '${p}' is a folder. Give it a file.`:`grep: ${p}: Is a directory`);for(const k of Object.keys(l.n.c).sort())add(label.replace(/[\\/]$/,'')+'/'+k,p.replace(/[\\/]$/,'')+'/'+k);}
+      else src.push([label,linesOf(l.n.v)]);};
+    if(files.length)files.forEach(f=>add(f,f));
+    else if(inp)src.push([null,linesOf(txt(inp))]);
+    else throw new ShErr(`${a.label}: give it a file to search, or pipe text into it with |`);
+    const multi=src.length>1||(a.ps&&files.length>0);
+    const out=[];let count=0;
+    for(const[label,ls]of src)ls.forEach((ln,i)=>{if(re.test(ln)!==!!a.f.v){count++;out.push((multi&&label!=null?label+':':'')+(a.f.n||(a.ps&&label!=null)?(i+1)+':':'')+ln);}});
+    return a.f.c?String(count):out.join('\n');
+  },
+  head(S,a,inp){return linesOf(source(S,a,inp,a.pos)).slice(0,a.n==null?10:a.n).join('\n');},
+  tail(S,a,inp){const ls=linesOf(source(S,a,inp,a.pos));const n=a.n==null?10:a.n;return n===0?'':ls.slice(-n).join('\n');},
+  wc(S,a,inp){
+    if(a.ps){
+      if(!inp)throw new ShErr('Measure-Object: pipe something into it, for example: Get-Content file | Measure-Object -Line');
+      const n=inp.procs?inp.procs.length:linesOf(inp.text).length;
+      return a.f.l?`\nLines Words Characters Property\n----- ----- ---------- --------\n${String(n).padStart(5)}\n`:`\nCount    : ${n}\n`;
+    }
+    const t=source(S,a,inp,a.pos);const l=linesOf(t).length,w=t.split(/\s+/).filter(Boolean).length,c=t.length;
+    const nm=a.pos.length?' '+a.pos.join(' '):'';
+    return a.f.l?l+nm:`${String(l).padStart(4)} ${String(w).padStart(4)} ${String(c).padStart(5)}${nm}`;
+  },
+  sort(S,a,inp){
+    if(inp&&inp.procs){
+      const key=Object.keys(inp.procs[0]||{Name:1}).find(k=>k.toLowerCase()===String(a.prop||'Name').toLowerCase())||(String(a.prop).toLowerCase()==='processname'?'Name':null);
+      if(!key)throw new ShErr(`Sort-Object: these objects have no property named '${a.prop}'. Try Id, Name or CPU.`);
+      const s=[...inp.procs].sort((x,y)=>x[key]<y[key]?-1:x[key]>y[key]?1:0);if(a.f.r)s.reverse();return{procs:s};
+    }
+    const ls=linesOf(source(S,a,inp,a.pos)).sort();if(a.f.r)ls.reverse();return ls.join('\n');
+  },
+  select(S,a,inp){
+    if(!inp)throw new ShErr('Select-Object: pipe something into it first.');
+    const cut=arr=>a.first!=null?arr.slice(0,a.first):a.last!=null?arr.slice(-a.last):arr;
+    return inp.procs?{procs:cut(inp.procs)}:cut(linesOf(inp.text)).join('\n');
+  },
+  ps(S,a){
+    if(S.shell==='ps'){const n=a.name&&String(a.name).toLowerCase();const ps=n?S.procs.filter(p=>p.Name.toLowerCase()===n):S.procs;if(n&&!ps.length)throw new ShErr(`Get-Process: Cannot find a process with the name "${a.name}".`);return{procs:ps};}
+    return'  PID  %CPU COMMAND\n'+S.procs.map(p=>String(p.Id).padStart(5)+p.CPU.toFixed(1).padStart(6)+' '+p.Name).join('\n');
+  },
+  kill(S,a){
+    const stop=p=>{
+      if(p.Id===1||p.Id===5120)throw new ShErr(S.shell==='ps'?`Stop-Process: Cannot stop process "${p.Name} (${p.Id})": Access is denied.`:`kill: (${p.Id}) - Operation not permitted`,p.Id===1?'Process 1 keeps the whole system running. It is protected.':'That is your own shell. Stopping it would end this session.');
+      S.procs=S.procs.filter(q=>q!==p);
+    };
+    if(S.shell==='ps'){
+      if(a.name!=null){const ps=S.procs.filter(p=>p.Name.toLowerCase()===String(a.name).toLowerCase());if(!ps.length)throw new ShErr(`Stop-Process: Cannot find a process with the name "${a.name}".`);ps.forEach(stop);return'';}
+      if(a.id==null)throw new ShErr('Stop-Process: Supply -Id <number> or -Name <name>.');
+      const p=S.procs.find(p=>String(p.Id)===String(a.id));
+      if(!p)throw new ShErr(`Stop-Process: Cannot find a process with the process identifier ${a.id}.`,/^\d+$/.test(a.id)?undefined:'To stop a process by name, use: Stop-Process -Name '+a.id);
+      stop(p);return'';
+    }
+    if(!a.pos.length)throw new ShErr('kill: usage: kill pid');
+    for(const id of a.pos){
+      if(!/^\d+$/.test(id))throw new ShErr(`kill: ${id}: arguments must be process or job IDs`,'kill wants the number in the PID column. Run ps to see it, or use pkill '+id);
+      const p=S.procs.find(p=>String(p.Id)===id);if(!p)throw new ShErr(`kill: (${id}) - No such process`);stop(p);
+    }
+    return'';
+  },
+  pkill(S,a){
+    const n=a.pos[0];if(!n)throw new ShErr(`${a.label}: missing process name`);
+    const ps=S.procs.filter(p=>p.Name===n);if(!ps.length)throw new ShErr(`${a.label}: no process found with the name ${n}`);
+    ps.forEach(p=>{if(p.Id===1||p.Id===5120)throw new ShErr(`${a.label}: Operation not permitted`);S.procs=S.procs.filter(q=>q!==p);});return'';
+  },
+  history(S){return S.hist.map((h,i)=>String(i+1).padStart(4)+'  '+h).join('\n');},
+  whoami(S){return S.shell==='ps'?'frost\\sam':'sam';},
+  clear(){return{clear:true};},
+  exit(){return{text:'There are still tickets in the queue. This terminal stays open.',note:true};},
+  chmod(S,a){
+    if(a.pos.length<2)throw new ShErr('chmod: usage: chmod mode file      for example: chmod +x script.sh');
+    const m=a.pos[0];let x;
+    if(/^[ugoa]*\+[rw]*x[rw]*$/.test(m))x=true;else if(/^[ugoa]*-[rw]*x[rw]*$/.test(m))x=false;
+    else if(/^[0-7]{3}$/.test(m))x=(+m[0]&1)===1;
+    else if(/^[ugoa]*[+-][rw]+$/.test(m))x=null;
+    else throw new ShErr(`chmod: invalid mode: '${m}'`,'Common modes: +x adds execute permission, 644 is a normal file, 755 is a runnable script.');
+    for(const p of a.pos.slice(1)){const l=look(S,p);if(!l.n)throw eNF(S,a,p);if(x!==null&&l.n.t==='f')l.n.x=x;}
+    return'';
+  },
+  _run(S,l){return{text:`Backing up ${disp(S,[...S.home,'notes.txt'])} ... ok\nBackup finished: 1 file copied.`};},
+  exec(S,a){
+    const p=a.pos[0];const l=look(S,p);
+    if(S.shell==='ps'){
+      if(!l.n)throw new ShErr(`${p}: The term '${p}' is not recognized as a name of a cmdlet, function, script file, or executable program.\nCheck the spelling of the name, or if a path was included, verify that the path is correct and try again.`);
+      if(l.n.t==='d')throw new ShErr(`${p}: That is a folder. Use Set-Location to go into it.`);
+      if(!/\.ps1$/i.test(l.name))return{text:`(${l.name} opens in its default app.)`,note:true};
+      return OPS._run(S,l);
+    }
+    if(!l.n)throw new ShErr(S.shell==='mac'?`zsh: no such file or directory: ${p}`:`bash: ${p}: No such file or directory`);
+    if(l.n.t==='d')throw new ShErr(S.shell==='mac'?`zsh: permission denied: ${p}`:`bash: ${p}: Is a directory`);
+    if(!l.n.x)throw new ShErr(S.shell==='mac'?`zsh: permission denied: ${p}`:`bash: ${p}: Permission denied`);
+    if(!/\.sh$/.test(l.name))throw new ShErr(`${p}: cannot execute: not a script`);
+    return OPS._run(S,l);
+  },
+  sh(S,a){const p=a.pos[0];if(!p)return{text:'(A new shell would start here. The simulator keeps you in this one.)',note:true};const l=look(S,p);if(!l.n)throw eNF(S,a,p);if(l.n.t==='d')throw eDir(S,a,p);return OPS._run(S,l);},
+  prog(S,a){return{text:`(${a.label} starts. In a real terminal it fills the screen until you press q.)`,note:true};},
+  apt(S,a){
+    const sub=a.pos[0];
+    if(sub!=='install'&&sub!=='update'&&sub!=='upgrade'&&sub!=='remove')throw new ShErr('apt: try apt update, or apt install <package>');
+    if(!a.sudo)throw new ShErr('E: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\nE: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?');
+    if(sub==='update'||sub==='upgrade')return'Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nReading package lists... Done\nAll packages are up to date.';
+    const pk=a.pos[1];if(!pk)throw new ShErr(`apt: name the package, for example: sudo apt ${sub} htop`);
+    if(sub==='remove'){delete S.installed[pk];return`Removing ${pk} ... Done`;}
+    S.installed[pk]=true;
+    return`Reading package lists... Done\nBuilding dependency tree... Done\nThe following NEW packages will be installed:\n  ${pk}\nSetting up ${pk} ...\nDone.`;
+  },
+  brew(S,a){
+    if(a.sudo)throw new ShErr('Error: Running Homebrew as root is extremely dangerous and no longer supported.','Homebrew installs into your own user space. Leave sudo off.');
+    const sub=a.pos[0],pk=a.pos[1];
+    if(sub==='update')return'Already up-to-date.';
+    if(sub!=='install'||!pk)throw new ShErr('brew: try brew install <formula>');
+    S.installed[pk]=true;
+    return`==> Fetching ${pk}\n==> Pouring ${pk}.arm64_sequoia.bottle.tar.gz\n==> Summary\n/opt/homebrew/Cellar/${pk}: 12 files, 380KB`;
+  },
+  open(S,a){
+    const p=a.pos[0];if(p==null)throw new ShErr(`${a.label}: name a file or folder to open. A single dot means this folder.`);
+    const l=look(S,p);if(!l.n)throw eNF(S,a,p);
+    return{text:l.n.t==='d'?`(A ${S.shell==='mac'?'Finder':S.shell==='ps'?'File Explorer':'file manager'} window opens at ${disp(S,l.pp)}.)`:`(${l.name} opens in its default app.)`,note:true};
+  },
+  pbcopy(S,a,inp){
+    const v=inp?txt(inp):a.value;
+    if(v==null)throw new ShErr(S.shell==='ps'?'Set-Clipboard: Supply a value, or pipe something into it.':'pbcopy reads what is piped into it. Try: cat notes.txt | pbcopy');
+    S.clip=String(v).replace(/\n$/,'');return'';
+  },
+  pbpaste(S){return S.clip;},
+  help(S,a){
+    const t=a.pos[0];
+    if(S.shell==='ps'){
+      if(!t)return'Get-Help shows how a command works. Try:\n  Get-Help Get-ChildItem\n  Get-Command *Item*      lists commands whose name contains Item\n  Get-Alias ls            shows what an alias stands for';
+      const low=t.toLowerCase(),cm=has(PS_ALIAS,low)?PS_ALIAS[low]:low;let op=has(PS_OP,cm)?PS_OP[cm]:null;
+      if(!op)throw new ShErr(`Get-Help: Cannot find Help for topic "${t}".`,'Get-Command lists the commands that exist.');
+      const h=HELP[op==='newitem'?'touch':op];const al=Object.keys(PS_ALIAS).filter(k=>PS_ALIAS[k]===cm);
+      return`\nNAME\n    ${PROPER[cm]}\n\nSYNOPSIS\n    ${h?h[0][0].toUpperCase()+h[0].slice(1):'A PowerShell command'}.\n\nSYNTAX\n    ${h&&h[2]?h[2]:PROPER[cm]}\n\nALIASES\n    ${al.join(', ')||'None'}\n`;
+    }
+    if(!t)return a.label==='man'?'What manual page do you want?\nFor example: man ls':'Commands on this machine:\n  '+Object.keys(UNIX).filter(k=>!ONLY[k]||ONLY[k]===S.shell).join('  ')+'\nRead about one with: man <command>';
+    const op=has(UNIX,t)?UNIX[t]:null;const h=op&&HELP[op];
+    if(!h||!h[1])throw new ShErr(`No manual entry for ${t}`);
+    return`NAME\n    ${t} - ${h[0]}\n\nSYNOPSIS\n    ${h[1]}`;
+  },
+  gcm(S,a){
+    const pat=a.pos[0]||'*';const re=new RegExp('^'+pat.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$','i');
+    const hit=PS_CMDLETS.filter(c=>re.test(c)).sort();
+    if(!hit.length)throw new ShErr(`Get-Command: The term '${pat}' is not recognized as a name of a cmdlet.`,'Wildcards help: Get-Command *Process* or Get-Command Get-*');
+    return'\nCommandType     Name\n-----------     ----\n'+hit.map(c=>'Cmdlet          '+c).join('\n')+'\n';
+  },
+  gal(S,a){
+    const n=a.pos[0];const ks=n?Object.keys(PS_ALIAS).filter(k=>k===n.toLowerCase()):Object.keys(PS_ALIAS).sort();
+    if(!ks.length)throw new ShErr(`Get-Alias: This command cannot find a matching alias because an alias with the name '${n}' does not exist.`);
+    return'\nCommandType     Name\n-----------     ----\n'+ks.map(k=>'Alias           '+k+' -> '+PROPER[PS_ALIAS[k]]).join('\n')+'\n';
+  }
+};
+function writeFile(S,a,p,content,append){
+  const l=look(S,p);
+  if(l.n&&l.n.t==='d')throw eDir(S,a,p);
+  if(!l.n&&!l.par)throw eNF(S,a,p);
+  if(l.n)l.n.v=append?l.n.v+content:content;else l.par.c[l.name]=F(content);
+}
+function lex(s){
+  const out=[];let i=0,cur=null,q=null,wasQ=false;
+  const push=()=>{if(cur!==null){out.push({v:cur,q:wasQ});cur=null;wasQ=false;}};
+  while(i<s.length){
+    const ch=s[i];
+    if(q){if(ch===q)q=null;else cur+=ch;i++;continue;}
+    if(ch==='"'||ch==="'"){q=ch;if(cur===null){cur='';wasQ=true;}i++;continue;}
+    if(ch===' '||ch==='\t'){push();i++;continue;}
+    if(ch==='|'){push();out.push({op:'|'});i++;continue;}
+    if(ch===';'){push();out.push({op:';'});i++;continue;}
+    if(ch==='&'&&s[i+1]==='&'){push();out.push({op:';'});i+=2;continue;}
+    if(ch==='>'){push();if(s[i+1]==='>'){out.push({op:'>>'});i+=2;}else{out.push({op:'>'});i++;}continue;}
+    cur=(cur===null?'':cur)+ch;i++;
+  }
+  if(q)throw new ShErr(`Unclosed quote. Add the matching ${q} and run it again.`);
+  push();return out;
+}
+function runPipe(S,toks,res){
+  let redir=null;const ri=toks.findIndex(t=>t.op==='>'||t.op==='>>');
+  if(ri>=0){const tg=toks[ri+1];if(!tg||tg.op)throw new ShErr(`A file name is needed after ${toks[ri].op}`);redir={append:toks[ri].op==='>>',p:tg.v};toks=toks.slice(0,ri).concat(toks.slice(ri+2));}
+  const stages=[[]];for(const t of toks){if(t.op==='|')stages.push([]);else stages[stages.length-1].push(t);}
+  if(stages.some(s=>!s.length))throw new ShErr('There is nothing on one side of the pipe. A pipe needs a command before and after |');
+  let inp=null;
+  stages.forEach((st,i)=>{
+    const c=(S.shell==='ps'?parsePS:parseUnix)(S,st);
+    c.a.op=c.op;c.a.last=i===stages.length-1&&!redir;
+    const r=OPS[c.op](S,c.a,inp);
+    res.ops.push({op:c.op,a:c.a});
+    inp=r&&typeof r==='object'?r:{text:r||''};
+  });
+  if(inp.clear){res.clear=true;return;}
+  const text=txt(inp).replace(/\n$/,'');
+  if(redir)writeFile(S,{label:'redirect',op:'redir'},redir.p,text+'\n',redir.append);
+  else if(text!=='')res.out.push({k:inp.note?'note':'out',t:text});
+}
+function runLine(S,line){
+  const res={out:[],ops:[],clear:false,err:false};
+  res.did=(op,pred)=>res.ops.some(o=>o.op===op&&(!pred||pred(o.a)));
+  try{
+    const toks=lex(line);const cmds=[[]];
+    for(const t of toks){if(t.op===';')cmds.push([]);else cmds[cmds.length-1].push(t);}
+    for(const c of cmds){if(c.length)runPipe(S,c,res);}
+  }catch(e){
+    if(!(e instanceof ShErr))throw e;
+    res.err=true;res.out.push({k:'err',t:e.message});if(e.tip)res.out.push({k:'tip',t:'tip: '+e.tip});
+  }
+  return res;
+}
+/* ---------- tickets ---------- */
+const ensD=(S,p)=>{const l=look(S,p);if(!l.n&&l.par)l.par.c[l.name]=D();};
+const ensF=(S,p,v)=>{const l=look(S,p);if(!l.n&&l.par)l.par.c[l.name]=F(v);return look(S,p).n;};
+const del=(S,p)=>{const l=look(S,p);if(l.n&&l.par)delete l.par.c[l.name];};
+const at=(S,p)=>look(S,p).n;
+const isFile=(S,p,q)=>{const n=look(S,p).n;return!!n&&n===look(S,q).n;};
+const DANA='Dana, team lead',MARCUS='Marcus, print floor',PRIYA='Priya, web team',PAGER='Pager alert';
+const TK=[
+{k:'pwd',t:'Find your bearings',from:DANA,
+ ask:'Welcome aboard. First rule of the job: know where you are before you run anything. Which folder is your terminal sitting in?',
+ learn:{u:[['pwd','Print working directory. Shows the folder your terminal is in.']],p:[['Get-Location','Shows the folder your terminal is in. The short alias pwd works too.']]},
+ goal:'Print your current folder.',hint:'Three letters: print working directory.',
+ ans:{u:['pwd'],p:['Get-Location']},ok:(S,e)=>e.did('pwd')},
+{k:'ls',t:'Look around',from:DANA,
+ ask:'Good. Now see what is in there. You cannot work with files you have not found.',
+ learn:{u:[['ls','List the files and folders here.'],['ls projects','List what is inside another folder.']],p:[['Get-ChildItem','List the files and folders here. Aliases: ls and dir.'],['Get-ChildItem projects','List what is inside another folder.']]},
+ goal:'List the contents of your home folder.',hint:'Two letters, short for list.',
+ ans:{u:['ls'],p:['Get-ChildItem']},ok:(S,e)=>e.did('ls')},
+{k:'hidden',t:'Show what is hidden',from:DANA,
+ ask:'There is a settings file in your home folder that a plain listing does not show. Find it.',
+ learn:{u:[['ls -a','All files. On Linux and macOS, a name that starts with a dot is hidden.'],['ls -l','Long format: permissions, owner and size.'],['ls -la','Short flags can be combined.']],p:[['Get-ChildItem -Force','Include hidden items. PowerShell parameters are whole words with one dash.']]},
+ goal:'List your home folder so the hidden file shows up.',hint:'Add a flag to the list command that means "all".',
+ ans:{u:['ls -a'],p:['Get-ChildItem -Force']},ok:(S,e)=>e.did('ls',a=>a.f.a)},
+{k:'cd',t:'Walk into a folder',from:PRIYA,
+ ask:'The website files live in the projects folder. Go in there so we can work on them.',
+ learn:{u:[['cd projects','Change directory. Moves you into a folder.']],p:[['Set-Location projects','Moves you into a folder. Everyone types the alias: cd projects']]},
+ goal:'Move into the projects folder.',hint:'cd, then the folder name.',
+ ans:{u:['cd projects'],p:['Set-Location projects']},ok:(S,e)=>e.did('cd')&&S.cwd.join('/')===[...S.home,'projects'].join('/')},
+{k:'home',t:'Find your way back',from:PRIYA,
+ ask:'You are two folders deep now, inside projects/site. Head back to your home folder.',
+ prep:S=>{S.cwd=[...S.home,'projects','site'];},
+ learn:{u:[['cd ..','Two dots mean the folder above this one.'],['cd ~','The tilde is a shortcut for your home folder.'],['cd /','A single slash is the top of the whole file system.']],p:[['cd ..','Two dots mean the folder above this one.'],['cd ~','The tilde is a shortcut for your home folder.'],['cd \\','A single backslash is the top of the drive.']]},
+ goal:'Return to your home folder.',hint:'Go up twice, or use the home shortcut.',
+ ans:{u:['cd ~'],p:['cd ~']},ok:(S,e)=>e.did('cd')&&S.cwd.join('/')===S.home.join('/')},
+{k:'cat',t:'Read a file',from:DANA,
+ ask:'I left you some advice in notes.txt. Read it before the phones start.',
+ learn:{u:[['cat notes.txt','Print a file to the screen.']],p:[['Get-Content notes.txt','Print a file to the screen. Aliases: cat and type.']]},
+ goal:'Print the contents of notes.txt.',hint:'The command is named after an animal.',
+ ans:{u:['cat notes.txt'],p:['Get-Content notes.txt']},ok:(S,e)=>e.did('cat',a=>a.pos.some(p=>isFile(S,p,'~/notes.txt')))},
+{k:'mkdir',t:'Make a folder',from:DANA,
+ ask:'Everyone on the desk files a daily report. Start by making a folder called reports in your home folder.',
+ prep:S=>del(S,'~/reports'),
+ learn:{u:[['mkdir reports','Make a directory.']],p:[['New-Item -ItemType Directory reports','Create a folder. The alias mkdir reports does the same.']]},
+ goal:'Create a folder named reports.',hint:'make directory, shortened.',
+ ans:{u:['mkdir reports'],p:['New-Item -ItemType Directory reports']},ok:S=>{const n=at(S,'~/reports');return!!n&&n.t==='d';}},
+{k:'touch',t:'Create an empty file',from:DANA,
+ ask:'Now create today\'s report file inside it. Call it monday.txt.',
+ prep:S=>{ensD(S,'~/reports');del(S,'~/reports/monday.txt');},
+ learn:{u:[['touch reports/monday.txt','Create an empty file. Folders in a path are separated with a forward slash.']],p:[['New-Item reports\\monday.txt','Create an empty file. Windows paths use a backslash, and a forward slash also works.']]},
+ goal:'Create the file monday.txt inside reports.',hint:'On Linux and macOS the command is touch. In PowerShell it is New-Item.',
+ ans:{u:['touch reports/monday.txt'],p:['New-Item reports\\monday.txt']},ok:S=>{const n=at(S,'~/reports/monday.txt');return!!n&&n.t==='f';}},
+{k:'write',t:'Write into a file',from:DANA,
+ ask:'Put the words "all clear" into monday.txt so the rest of the team knows the day went fine.',
+ prep:S=>{ensD(S,'~/reports');del(S,'~/reports/monday.txt');ensF(S,'~/reports/monday.txt','');},
+ learn:{u:[['echo "all clear" > reports/monday.txt','echo prints text. The > sends it into a file and replaces what was there.'],['echo "more" >> reports/monday.txt','Two arrows add to the end of the file.']],p:[['Set-Content reports\\monday.txt "all clear"','Write text into a file, replacing what was there.'],['Add-Content reports\\monday.txt "more"','Add to the end of the file. The > and >> arrows work here too.']]},
+ goal:'Make reports/monday.txt contain the words all clear.',hint:'Print the text with echo and redirect it into the file with >.',
+ ans:{u:['echo "all clear" > reports/monday.txt'],p:['Set-Content reports\\monday.txt "all clear"']},ok:S=>{const n=at(S,'~/reports/monday.txt');return!!n&&/all clear/i.test(n.v||'');}},
+{k:'cp',t:'Make a backup copy',from:DANA,
+ ask:'Before anyone edits my notes, copy notes.txt into reports and name the copy notes-backup.txt.',
+ prep:S=>{ensD(S,'~/reports');ensF(S,'~/notes.txt',NOTES);del(S,'~/reports/notes-backup.txt');},
+ learn:{u:[['cp notes.txt reports/notes-backup.txt','Copy: source first, destination second.'],['cp -r projects projects-old','Copy a whole folder with -r (recursive).']],p:[['Copy-Item notes.txt reports\\notes-backup.txt','Copy: source first, destination second.'],['Copy-Item projects projects-old -Recurse','Copy a whole folder.']]},
+ goal:'Copy notes.txt to reports/notes-backup.txt. The original must stay.',hint:'cp source destination',
+ ans:{u:['cp notes.txt reports/notes-backup.txt'],p:['Copy-Item notes.txt reports\\notes-backup.txt']},ok:S=>!!at(S,'~/reports/notes-backup.txt')&&!!at(S,'~/notes.txt')},
+{k:'mv',t:'Move and rename',from:MARCUS,
+ ask:'My draft is stuck in Downloads as report-draft.txt. Move it into reports and rename it report.txt while you are at it.',
+ prep:S=>{ensD(S,'~/reports');ensD(S,'~/Downloads');ensF(S,'~/Downloads/report-draft.txt','Q3 print volume: up 12 percent\n');del(S,'~/reports/report.txt');},
+ learn:{u:[['mv Downloads/report-draft.txt reports/report.txt','Move. Giving a new name at the destination renames the file in the same step.'],['mv old.txt new.txt','Renaming is just moving to a new name.']],p:[['Move-Item Downloads\\report-draft.txt reports\\report.txt','Move. Giving a new name at the destination renames the file in the same step.'],['Rename-Item old.txt new.txt','Rename without moving.']]},
+ goal:'Move Downloads/report-draft.txt to reports/report.txt.',hint:'mv source destination. Press Tab to complete long names.',
+ ans:{u:['mv Downloads/report-draft.txt reports/report.txt'],p:['Move-Item Downloads\\report-draft.txt reports\\report.txt']},ok:S=>!!at(S,'~/reports/report.txt')&&!at(S,'~/Downloads/report-draft.txt')},
+{k:'rm',t:'Delete with care',from:MARCUS,
+ ask:'There is a leftover file called junk.tmp in Downloads. Delete it. Only that one.',
+ prep:S=>{ensD(S,'~/Downloads');ensF(S,'~/Downloads/junk.tmp','xxxxxxxx\n');},
+ learn:{u:[['rm Downloads/junk.tmp','Remove a file. The terminal has no recycle bin: deleted means gone.'],['rm -r foldername','Remove a folder and everything inside it. Read it twice before pressing Enter.']],p:[['Remove-Item Downloads\\junk.tmp','Delete a file. The terminal has no recycle bin: deleted means gone.'],['Remove-Item foldername -Recurse','Delete a folder and everything inside it. Read it twice before pressing Enter.']]},
+ goal:'Delete Downloads/junk.tmp.',hint:'rm, then the path to the file.',
+ ans:{u:['rm Downloads/junk.tmp'],p:['Remove-Item Downloads\\junk.tmp']},ok:S=>!at(S,'~/Downloads/junk.tmp')},
+{k:'grep',t:'Search inside a file',from:PAGER,
+ ask:'The print server logged something bad earlier. Find the lines in logs/app.log that contain ERROR.',
+ prep:S=>{ensD(S,'~/logs');const n=ensF(S,'~/logs/app.log',LOG);n.v=LOG;},
+ learn:{u:[['grep ERROR logs/app.log','Print only the lines that contain the pattern. Capital letters matter.'],['grep -i error logs/app.log','-i ignores upper and lower case. -n adds line numbers.']],p:[['Select-String ERROR logs\\app.log','Print only the lines that contain the pattern, with file name and line number. Case is ignored by default.']]},
+ goal:'Show the ERROR lines from logs/app.log.',hint:'grep pattern file',
+ ans:{u:['grep ERROR logs/app.log'],p:['Select-String ERROR logs\\app.log']},ok:(S,e)=>e.did('grep',a=>/error/i.test(a.pos[0]||'')&&(a.pos.length<2||a.pos.slice(1).some(p=>isFile(S,p,'~/logs/app.log')||isFile(S,p,'~/logs'))))},
+{k:'tail',t:'Read only the end',from:PAGER,
+ ask:'Logs grow at the bottom, so the newest news is last. Show just the last 3 lines of logs/app.log.',
+ prep:S=>{ensD(S,'~/logs');const n=ensF(S,'~/logs/app.log',LOG);n.v=LOG;},
+ learn:{u:[['tail -n 3 logs/app.log','The last 3 lines.'],['head -n 3 logs/app.log','The first 3 lines.']],p:[['Get-Content logs\\app.log -Tail 3','The last 3 lines.'],['Get-Content logs\\app.log -TotalCount 3','The first 3 lines.']]},
+ goal:'Print the last 3 lines of logs/app.log.',hint:'The opposite of head.',
+ ans:{u:['tail -n 3 logs/app.log'],p:['Get-Content logs\\app.log -Tail 3']},ok:(S,e)=>e.did('tail',a=>a.n===3)||e.did('cat',a=>a.tailN===3)},
+{k:'pipe',t:'Chain two commands',from:PAGER,
+ ask:'How many ERROR lines are there in total? Do not count by eye. Make the machine count.',
+ prep:S=>{ensD(S,'~/logs');const n=ensF(S,'~/logs/app.log',LOG);n.v=LOG;},
+ learn:{u:[['grep ERROR logs/app.log | wc -l','The pipe | hands the output of one command to the next. wc -l counts lines.'],['cat logs/app.log | sort | head -n 2','Pipes chain as far as you like. Small tools, combined.']],p:[['Select-String ERROR logs\\app.log | Measure-Object -Line','The pipe | hands the output of one command to the next. Measure-Object -Line counts lines.'],['Get-Content logs\\app.log | Sort-Object | Select-Object -First 2','Pipes chain as far as you like. Small tools, combined.']]},
+ goal:'Use a pipe to count the ERROR lines in logs/app.log.',hint:'Search first, then pipe the result into a line counter.',
+ ans:{u:['grep ERROR logs/app.log | wc -l'],p:['Select-String ERROR logs\\app.log | Measure-Object -Line']},ok:(S,e)=>(e.ops.length>=2&&e.did('grep')&&e.did('wc'))||e.did('grep',a=>a.f.c)},
+{k:'help',t:'Ask the manual',from:DANA,
+ ask:'Nobody remembers every flag. What matters is knowing how to look one up. Open the manual page for any command you have used so far.',
+ learn:{u:[['man grep','The manual page for a command.'],['grep --help','Most commands also print a short summary this way.']],p:[['Get-Help Select-String','How a command works and which parameters it takes.'],['Get-Alias ls','Shows which full command an alias stands for.']]},
+ goal:'Open the manual for any command.',hint:'man, then a command name. In PowerShell: Get-Help.',
+ ans:{u:['man grep'],p:['Get-Help Select-String']},ok:(S,e)=>e.did('help',a=>a.pos.length>0)},
+{k:'chmod',only:['linux','mac'],t:'Permission denied',from:MARCUS,
+ ask:'The backup script in the scripts folder refuses to start. I get "Permission denied". Can you get it running?',
+ prep:S=>{ensD(S,'~/scripts');const n=ensF(S,'~/scripts/backup.sh','#!/bin/sh\necho "Backing up..."\n');n.x=false;},
+ learn:{u:[['./scripts/backup.sh','Run a script by giving its path. Try it first and read the error.'],['ls -l scripts','Shows permissions. r is read, w is write, x is execute. No x means it cannot run.'],['chmod +x scripts/backup.sh','Add execute permission.']]},
+ goal:'Run scripts/backup.sh successfully.',hint:'Give the file execute permission with chmod +x, then run it with ./scripts/backup.sh',
+ ans:{u:['chmod +x scripts/backup.sh','./scripts/backup.sh'],p:['.\\scripts\\backup.ps1      (Windows has no execute bit)']},ok:(S,e)=>e.did('exec')},
+{k:'psrun',only:['ps'],t:'Run a script',from:MARCUS,
+ ask:'There is a backup script in the scripts folder. Please run it before the end of the day.',
+ prep:S=>{ensD(S,'~/scripts');ensF(S,'~/scripts/backup.ps1','Write-Output "Backing up..."\n');},
+ learn:{p:[['.\\scripts\\backup.ps1','Run a script by giving its path. The leading .\\ means "starting from this folder".'],['.\\backup.ps1','Even inside the same folder you need the .\\ in front. PowerShell will not run a file by its bare name.']]},
+ goal:'Run scripts\\backup.ps1.',hint:'Start the path with a dot and a backslash.',
+ ans:{l:['./scripts/backup.sh      (after chmod +x)'],m:['./scripts/backup.sh      (after chmod +x)'],p:['.\\scripts\\backup.ps1']},ok:(S,e)=>e.did('exec')},
+{k:'gcm',only:['ps'],t:'Guess the command',from:DANA,
+ ask:'PowerShell commands are named Verb-Noun: Get-Content, Stop-Process, New-Item. So you can often guess one. Find every command that works with processes.',
+ learn:{p:[['Get-Command *Process*','List commands whose name contains Process. The stars are wildcards.'],['Get-Command Get-*','Every command that starts with the verb Get.']]},
+ goal:'List the commands that have Process in their name.',hint:'Get-Command with a wildcard pattern.',
+ ans:{l:['man -k process'],m:['man -k process'],p:['Get-Command *Process*']},ok:(S,e)=>e.did('gcm',a=>/process/i.test(a.pos[0]||''))},
+{k:'objects',only:['ps'],t:'Pipe objects, not text',from:PAGER,
+ ask:'Something is eating the processor. Show me the processes sorted by CPU, busiest first.',
+ learn:{p:[['Get-Process | Sort-Object CPU -Descending','PowerShell pipes pass objects with named properties, so you can sort by a column name.'],['Get-Process | Sort-Object CPU -Descending | Select-Object -First 3','Keep only the top three.']]},
+ goal:'List processes sorted by CPU, highest first.',hint:'Pipe Get-Process into Sort-Object and name the CPU property.',
+ ans:{l:['ps aux --sort=-%cpu | head'],m:['ps aux -r | head'],p:['Get-Process | Sort-Object CPU -Descending']},ok:(S,e)=>e.did('ps')&&e.did('sort',a=>/cpu/i.test(a.prop||'')&&a.f.r)},
+{k:'apt',only:['linux'],t:'Install a tool',from:DANA,
+ ask:'You will want htop on this server. It is a live view of what the machine is doing. Install it.',
+ prep:S=>{delete S.installed.htop;},
+ learn:{l:[['apt install htop','Try this first and read the error. Installing software changes the system, so an ordinary user is refused.'],['sudo apt install htop','sudo runs one command as the administrator. Use it only when a command really needs it.']]},
+ goal:'Install the htop package.',hint:'Put sudo in front of apt install htop.',
+ ans:{l:['sudo apt install htop'],m:['brew install htop'],p:['winget install <app>']},ok:S=>!!S.installed.htop},
+{k:'open',only:['mac'],t:'Jump to Finder',from:PRIYA,
+ ask:'Sometimes you want to see a folder in a normal window. Open the folder you are in with Finder, straight from the terminal.',
+ learn:{m:[['open .','Open a folder in Finder. A single dot means the folder you are in.'],['open notes.txt','Open a file in its default app.']]},
+ goal:'Open the current folder in Finder.',hint:'open, then a dot.',
+ ans:{l:['xdg-open .'],m:['open .'],p:['Invoke-Item .']},ok:(S,e)=>e.did('open')},
+{k:'clip',only:['mac'],t:'Copy without a mouse',from:PRIYA,
+ ask:'I need the text of notes.txt on the clipboard so I can paste it into an email. Copy it, then paste it back to check.',
+ prep:S=>{S.clip='';ensF(S,'~/notes.txt',NOTES);},
+ learn:{m:[['cat notes.txt | pbcopy','Pipe any output onto the clipboard.'],['pbpaste','Print what is on the clipboard.']]},
+ goal:'Copy notes.txt to the clipboard with pbcopy, then print it with pbpaste.',hint:'Two commands: pipe the file into pbcopy, then run pbpaste.',
+ ans:{l:['xclip      (an add-on, not built in)'],m:['cat notes.txt | pbcopy','pbpaste'],p:['Get-Content notes.txt | Set-Clipboard','Get-Clipboard']},ok:(S,e)=>S.clip!==''&&e.did('pbpaste')},
+{k:'brew',only:['mac'],t:'Install a tool',from:DANA,
+ ask:'You will want htop on this laptop. It is a live view of what the machine is doing. Macs usually install terminal tools with Homebrew.',
+ prep:S=>{delete S.installed.htop;},
+ learn:{m:[['brew install htop','Homebrew is the package manager most Mac developers use. It needs no sudo.']]},
+ goal:'Install htop with Homebrew.',hint:'brew install, then the name.',
+ ans:{l:['sudo apt install htop'],m:['brew install htop'],p:['winget install <app>']},ok:S=>!!S.installed.htop},
+{k:'kill',t:'Stop a runaway process',from:PAGER,
+ ask:'The fans are screaming. A program called reportgen has hung and is using almost all of the processor. Find it and stop it.',
+ prep:S=>{if(!S.procs.some(p=>p.Name==='reportgen'))S.procs.splice(3,0,{Id:4242,Name:'reportgen',CPU:98.7});},
+ learn:{u:[['ps','List running processes. Each one has a number, the PID.'],['kill 4242','Ask the process with that PID to stop.']],p:[['Get-Process','List running processes. Each one has an Id.'],['Stop-Process -Id 4242','Stop the process with that Id. Stop-Process -Name reportgen also works.']]},
+ goal:'Stop the reportgen process.',hint:'List the processes, read the number next to reportgen, then stop that number.',
+ ans:{u:['ps','kill 4242'],p:['Get-Process','Stop-Process -Id 4242']},ok:S=>!S.procs.some(p=>p.Name==='reportgen')}
+];
+const pick=(o,sh)=>!o?null:sh==='ps'?o.p:(o[sh==='linux'?'l':'m']||o.u);
+function tickets(shell){return TK.filter(t=>!t.only||t.only.includes(shell)).map(t=>({...t,shell,learnS:pick(t.learn,shell),ansS:pick(t.ans,shell)}));}
+function prepTicket(S,t){S.cwd=[...S.home];if(t.prep)t.prep(S);}
+/*ENGINE-END*/
+
+/* ---------- quiz desks ---------- */
+const CODE=[
+{k:'names',t:'Name things for the reader',from:'Pull request from Marcus',scene:'Marcus wants this merged before lunch.',
+ code:'def calc(a, b):\n    return a * b * 0.07',
+ q:'What do you ask him to fix first?',
+ opts:['Rename things so the code explains itself, and give 0.07 a name such as SALES_TAX_RATE','Squeeze it onto one line to save space','Add a comment that says "multiplies a and b"','Nothing. It runs, so it ships'],
+ why:'Code is read far more often than it is written. Names like price, quantity and SALES_TAX_RATE tell the next person what the function is for. A bare 0.07 is a magic number: nobody knows what it means or where else it is used.',rule:'Use clear names. Give every magic number a name.'},
+{k:'types',t:'Text is not a number',from:'Pull request from Priya',scene:'The customer types 5 when asked.',
+ code:'copies = input("How many copies? ")\ntotal = copies + 3',
+ q:'What happens when this runs?',
+ opts:['It stops with a TypeError, because input() returns text and text cannot be added to a number','total becomes 8','total becomes 53','total becomes "5 3"'],
+ why:'Every value has a type. input() always hands back a string, so "5" + 3 mixes text with a number and Python refuses. Convert on purpose: int(copies) + 3.',rule:'Know the type of your data. Convert it deliberately.'},
+{k:'order',t:'Order your conditions',from:'Pull request from Marcus',scene:'An order for 5,000 pages comes in.',
+ code:'if pages >= 100:\n    price = "bulk"\nelif pages >= 1000:\n    price = "wholesale"\nelse:\n    price = "standard"',
+ q:'Which price does the order get?',
+ opts:['bulk, because the first true condition wins and the rest are skipped','wholesale','standard','Both bulk and wholesale'],
+ why:'An if / elif chain runs top to bottom and stops at the first match. 5000 >= 100 is true, so the wholesale branch can never run. Put the most specific check first.',rule:'Check the most specific condition first.'},
+{k:'offby',t:'Off by one',from:'Pull request from Priya',scene:'The comment and the code disagree.',
+ code:'# Print labels 1 through 10\nfor n in range(1, 10):\n    print("Label", n)',
+ q:'What is the last label printed?',
+ opts:['Label 9, because range stops before its end value','Label 10','Label 11','It never stops'],
+ why:'range(1, 10) runs from 1 up to, but not including, 10. This is an off-by-one error, one of the most common bugs there is. Always check the first and last pass of a loop.',rule:'Test the edges of every loop.'},
+{k:'loop',t:'The loop that never ends',from:'Pull request from Marcus',scene:'This is meant to retry a print job three times.',
+ code:'tries = 0\nwhile tries < 3:\n    send_to_printer(job)',
+ q:'What is wrong with it?',
+ opts:['tries never changes, so the loop runs forever','The loop only runs twice','while cannot be used with numbers','Nothing. It retries three times'],
+ why:'A while loop repeats for as long as its condition is true. Nothing inside changes tries, so the condition stays true forever. Add tries += 1 inside the loop.',rule:'Every loop needs a way to end.'},
+{k:'dry',t:'Copy, paste, regret',from:'Pull request from Priya',scene:'The tax rate changes next month.',
+ code:'total_a = a.qty * a.price * 1.07\ntotal_b = b.qty * b.price * 1.07\ntotal_c = c.qty * c.price * 1.07',
+ q:'What is the best way to restructure this?',
+ opts:['Write one function, invoice_total(order), and call it for each order','Paste the line again for each new customer','Leave it, and set a reminder to edit all three lines','Put all three on a single line'],
+ why:'When the same logic is pasted in three places, every change has to be made three times, and one copy always gets missed. One function means one place to fix.',rule:'Don\'t Repeat Yourself (DRY).'},
+{k:'single',t:'One function, one job',from:'Pull request from Marcus',scene:'The receipt emails have stopped and someone has to find out why.',
+ code:'def process_order(order):\n    # 90 lines that validate the order,\n    # work out the price, charge the card,\n    # email a receipt and update stock',
+ q:'What is the main problem with this function?',
+ opts:['It does five jobs. Split it into small functions that each do one thing','90 lines is too short to be useful','Functions should not take arguments','It needs a longer name'],
+ why:'A function that does one thing is easy to name, test and reuse. When emailing breaks, you want to open send_receipt(), not dig through 90 lines that also charge cards.',rule:'Keep functions small and single-purpose.'},
+{k:'comments',t:'Comments that earn their place',from:'Pull request from Priya',scene:'Two comments in the same file.',
+ code:'A)  count = count + 1   # add 1 to count\n\nB)  # The printer API drops the first request\n    # after it has been idle, so we send twice.\n    send(job)\n    send(job)',
+ q:'Which comment is worth keeping?',
+ opts:['B, because it explains why, which the code cannot say for itself','A, because it describes exactly what the line does','Both are equally useful','Neither. Good code has no comments'],
+ why:'Comment A repeats the code and will drift out of date. Comment B records a reason nobody could guess from reading. Let the code say what it does, and use comments for the why.',rule:'Comments explain why, not what.'},
+{k:'silent',t:'The silent failure',from:'Pull request from Marcus',scene:'The save fails while nobody is watching.',
+ code:'try:\n    save_report(data)\nexcept:\n    pass',
+ q:'What does the operator see?',
+ opts:['Nothing at all. The error is swallowed and the report is silently missing','A clear error message','The program retries until it works','The computer restarts'],
+ why:'A bare except followed by pass hides every failure, including ones you never imagined. Catch the specific error you expect, and at the very least write it to a log.',rule:'Never fail silently.'},
+{k:'input',t:'Never trust input',from:'Pull request from Priya',scene:'A customer types the word twelve.',
+ code:'age = int(input("Age: "))',
+ q:'What should the program do?',
+ opts:['Check the input, and ask again with a helpful message if it is not a number','Crash. The customer should know better','Quietly treat the age as 0','Accept anything and store it'],
+ why:'People, files and networks will hand your program things you did not expect. Check data where it enters, and fail with a message a person can act on.',rule:'Validate input at the door.'},
+{k:'secrets',t:'Keys do not belong in code',from:'Pull request from Marcus',scene:'This file is about to be pushed to the shared repository.',
+ code:'API_KEY = "sk_live_9f2c...e71a"\ncharge(card, API_KEY)',
+ q:'What do you do?',
+ opts:['Move the key into an environment variable or secret store, and replace the exposed key with a new one','Push it. The repository is private','Rename the variable so it is harder to spot','Split the key across two files'],
+ why:'Anything committed stays in the history, and repositories get cloned, shared and leaked. Keep secrets outside the code. A key that has been committed should be treated as public and replaced.',rule:'Secrets never go in source code.'},
+{k:'commits',t:'Leave a trail',from:'Pull request from Priya',scene:'Two ways to keep history in version control.',
+ code:'A)  "stuff"\n    "more fixes"\n    "final"\n    "final 2"\n\nB)  "Fix rounding in invoice totals"\n    "Add retry when printer is offline"',
+ q:'Which history helps you most six months from now?',
+ opts:['B: small commits that each say what changed and why','A: short messages are quicker to write','Neither. Commit once, when the project is finished','It makes no difference'],
+ why:'Version control is your undo button and your project diary. Small, well-described commits let you find the moment a bug arrived and undo just that change.',rule:'Commit small and describe the change.'},
+{k:'tests',t:'Test the edges',from:'Pull request from Marcus',scene:'A tiny function, and a question about how to test it.',
+ code:'def is_even(n):\n    return n % 2 == 0',
+ q:'Which test values give you the most confidence?',
+ opts:['2, 7, 0, -4 and one very large number','2, 4, 6 and 8','Only 2. If it works once, it works','None. The function is too simple to break'],
+ why:'Good tests cover the normal case, the opposite case and the edges: zero, negatives, extremes, empty input. Bugs gather at the edges.',rule:'Test more than the happy path.'},
+{k:'clever',t:'Readable beats clever',from:'Pull request from Priya',scene:'Both versions give the same result.',
+ code:'A)  r = [x for y in o for x in y if x.s and not x.d][:3]\n\nB)  open_jobs = []\n    for order in orders:\n        for job in order:\n            if job.started and not job.done:\n                open_jobs.append(job)\n    first_three = open_jobs[:3]',
+ q:'Which one do you approve?',
+ opts:['B. It is longer, and anyone can read it and change it safely','A. Fewer lines always means better code','A. It looks more advanced','Neither can be understood'],
+ why:'Clever code impresses for a minute and costs hours later. Write for the tired person debugging this a year from now. That person is usually you.',rule:'Write code for the next reader.'}
+];
+const FIX=[
+{k:'trace',t:'Read the error first',from:PAGER,scene:'The nightly report script died and left this on the screen.',
+ code:'Traceback (most recent call last):\n  File "report.py", line 42, in <module>\n    total = sum_orders(orders)\n  File "report.py", line 17, in sum_orders\n    return total / count\nZeroDivisionError: division by zero',
+ q:'Where do you look first?',
+ opts:['At the bottom: a ZeroDivisionError on line 17, so count must be zero','At line 1 of the file, reading down from the top','At the Python installer, to reinstall it','Nowhere. Run it again and hope'],
+ why:'Read the error before you do anything else. In a Python traceback the last line names the error and the lines just above it show where it happened. Here count is zero, so the real question is why there were no orders.',rule:'Read the whole error message. It usually says where to look.'},
+{k:'typo',t:'Command not found',from:PAGER,scene:'You try to start the report by hand.',
+ code:'$ pyhton report.py\nbash: pyhton: command not found',
+ q:'What is the most likely cause?',
+ opts:['A typo. The command is spelled python','Python has been uninstalled','The file report.py is damaged','The server needs a reboot'],
+ why:'"command not found" means the shell could not find a program with exactly that name. Check the spelling first. If the spelling is right, the program is either not installed or not in your PATH.',rule:'Check the simple things first.'},
+{k:'where',t:'No such file',from:PAGER,scene:'You saw prices.txt ten minutes ago, so you know it exists.',
+ code:'$ cat prices.txt\ncat: prices.txt: No such file or directory',
+ q:'What do you run next?',
+ opts:['pwd and ls, to check which folder you are in and what is really there','sudo cat prices.txt','touch prices.txt, to create a new empty one','Nothing. Close the terminal and reopen it'],
+ why:'A file name with no path means "in the folder I am in right now". Most "No such file" errors come from being in the wrong folder or misspelling the name. Confirm where you are, then use the right path.',rule:'Question your assumptions: where am I, and what is here?'},
+{k:'perm',t:'Permission denied',from:PAGER,scene:'The deploy script will not start.',
+ code:'$ ./deploy.sh\nbash: ./deploy.sh: Permission denied',
+ q:'What is the best next step?',
+ opts:['Read its permissions with ls -l deploy.sh, then add execute permission with chmod +x','Run chmod 777 on the whole folder','Use sudo for everything from now on','Delete the script and write it again'],
+ why:'Permission denied means the file exists and you are not allowed to do that to it. Look at the permissions, then grant the smallest one that solves the problem. chmod 777 and blanket sudo hide the symptom and open a security hole.',rule:'Fix the cause with the smallest change that works.'},
+{k:'changed',t:'It worked yesterday',from:PAGER,scene:'The label printer worked all day yesterday. Today every job fails.',
+ q:'What is the most useful first question?',
+ opts:['What changed between then and now? Updates, settings, cables, deployments','Who can we blame for this?','Should we order a new printer?','Was this printer brand a mistake?'],
+ why:'Things that worked rarely break without a reason. An update, an edited setting, a full disk, an expired password: finding the change usually finds the cause.',rule:'Ask what changed.'},
+{k:'repro',t:'Make it happen again',from:PAGER,scene:'A coworker reports: "The order form crashes sometimes."',
+ q:'What do you need before you try to fix anything?',
+ opts:['The exact steps that make it crash, so you can watch it happen yourself','A guess good enough to start changing code','Approval to rewrite the form','Nothing. Close the ticket until it happens again'],
+ why:'If you cannot make the problem happen on demand, you cannot know whether you fixed it. Collect the exact steps, the input and the error text, then reproduce it.',rule:'Reproduce the problem first.'},
+{k:'one',t:'One change at a time',from:PAGER,scene:'The app was slow. You changed four settings at once, restarted it, and now it is fast.',
+ q:'What is the problem?',
+ opts:['You do not know which change fixed it, or whether the other three made something worse','There is none. Fast is fast','Four changes were too few','You should not have restarted'],
+ why:'Change one thing, test, then decide. It feels slower in the moment, and it is the only way to know what the fix was and to undo what did not help.',rule:'Change one thing at a time, then test.'},
+{k:'half',t:'Split it in half',from:PAGER,scene:'A 200-line script produces a wrong total and shows no error.',
+ q:'What is the fastest way to find the faulty part?',
+ opts:['Print the values at the halfway point to learn which half is wrong, then halve again','Read all 200 lines from top to bottom, twice','Rewrite the script from scratch','Add more memory to the server'],
+ why:'Divide and conquer. Each check cuts the search area in half, so 200 lines takes about eight checks. The same method works on cables, config files and lists of recent changes.',rule:'Narrow the search by halves.'},
+{k:'restart',t:'Workaround or fix',from:PAGER,scene:'The print service freezes every night around 2 a.m. Restarting it helps until the next night.',
+ q:'What should happen next?',
+ opts:['Restart it now to get printing again, then read the logs from just before 2 a.m. to find the cause','Schedule a restart every night and forget about it','Ignore it, since it always comes back','Replace the server'],
+ why:'A restart is a workaround. It restores service, which matters, and the problem will still return. The log lines written just before the failure are where the real cause is recorded.',rule:'Restore service, then find the root cause in the logs.'},
+{k:'net',t:'Is it me or them',from:PAGER,scene:'Your browser cannot open the company website.',
+ q:'What do you check first?',
+ opts:['Whether other websites load, which tells you if the fault is your connection or that one site','The browser installer, to reinstall it','The phone number of the hosting company','The wiring of the office network'],
+ why:'Start with the cheapest test that rules out the most. If other sites load, your network is fine and the site is the problem. If nothing loads, look at your own Wi-Fi, cable or router.',rule:'Start with the cheapest test that rules out the most.'},
+{k:'ask',t:'Ask so people can answer',from:PAGER,scene:'You are stuck and decide to message a senior engineer.',
+ q:'Which message gets you help fastest?',
+ opts:['"backup.sh on ember fails with Permission denied. I expected it to run. The path is right, and bash backup.sh works."','"The backup is broken, please help"','"Nothing works!!!"','"Can I ask you a question?"'],
+ why:'A good request says what you did, what you expected, what happened instead, with the exact error text, and what you already tried. Writing it out often reveals the answer before you press send.',rule:'Report the steps, what you expected, what happened, and what you tried.'},
+{k:'verify',t:'Prove it is fixed',from:PAGER,scene:'You changed one config value and the error is gone.',
+ q:'What do you do before closing the ticket?',
+ opts:['Repeat the original steps to confirm the fix, then write down the cause and what you changed','Close it straight away','Make a few more improvements while you are in there','Delete the logs to free up space'],
+ why:'A fix is a theory until it has been tested against the original problem. A two-line note about the cause saves the next person, who is often you, from solving it twice.',rule:'Verify the fix and write it down.'}
+];
+
+/* ---------- interface ---------- */
+const DESKS=[
+  {id:'linux',name:'ember',kind:'Linux server',sub:'bash',L:'L'},
+  {id:'ps',name:'frost',kind:'Windows PC',sub:'PowerShell',L:'W'},
+  {id:'mac',name:'tide',kind:'MacBook',sub:'zsh',L:'M'},
+  {id:'code',name:'review',kind:'Code review',sub:'coding habits',L:'C'},
+  {id:'fix',name:'pager',kind:'Incident room',sub:'troubleshooting',L:'I'}];
+const SHELLS=['linux','ps','mac'];
+const SHLABEL={linux:'Linux · bash',ps:'Windows · PowerShell',mac:'macOS · zsh'};
+const LIST={linux:tickets('linux'),ps:tickets('ps'),mac:tickets('mac'),code:CODE,fix:FIX};
+DESKS.forEach(d=>LIST[d.id].forEach((t,i)=>{t.id=d.id+':'+t.k;t.no='#'+d.L+'-'+String(i+1).padStart(2,'0');t.desk=d.id;}));
+const TOTAL=DESKS.reduce((n,d)=>n+LIST[d.id].length,0);
+const RANKS=[[0,'Trainee'],[1000,'Operator'],[3000,'Technician'],[5500,'Engineer'],[8000,'Team Lead']];
+const KEY='night-shift-v1';
+let save={done:{},hints:{},desk:'linux',at:{}};
+const terms={},opened={},tries={},order={},wrong={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isShell=d=>SHELLS.includes(d);
+const isDone=t=>save.done[t.id]!=null;
+const idx=d=>Math.min(save.at[d]||0,LIST[d].length-1);
+const cur=d=>LIST[d][idx(d)];
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
+
+function renderTop(){
+  const n=Object.keys(save.done).length,xp=Object.values(save.done).reduce((a,b)=>a+b,0);
+  $('clk').textContent=Math.round(n/TOTAL*100)+'%';
+  $('fill').style.width=(n/TOTAL*100)+'%';
+  $('rank').textContent=n===TOTAL?'Queue cleared':RANKS.filter(r=>xp>=r[0]).pop()[1];
+  $('xp').textContent=xp.toLocaleString('en-US')+' XP · '+n+' of '+TOTAL+' tickets';
+}
+function renderDesks(){
+  $('desks').innerHTML=DESKS.map(d=>{const l=LIST[d.id],n=l.filter(isDone).length;
+    return`<button type="button" class="desk" data-desk="${d.id}" data-go="${d.id}" aria-pressed="${save.desk===d.id}"><span class="k">${d.kind}</span><span class="n">${d.name}</span><span class="s"><span>${d.sub}</span><b>${n}/${l.length}</b></span></button>`;}).join('');
+}
+function renderQueue(){
+  const d=save.desk,i0=idx(d);
+  $('qh').textContent=DESKS.find(x=>x.id===d).kind+' queue';
+  $('queue').innerHTML=LIST[d].map((t,i)=>`<li><button type="button" class="q${isDone(t)?' done':''}" data-i="${i}" aria-current="${i===i0}"><span class="no">${t.no.slice(1)}</span><span class="ti">${esc(t.t)}</span><span class="st">${isDone(t)?'+'+save.done[t.id]:''}</span></button></li>`).join('');
+}
+function learnHTML(rows){return'<dl class="learn">'+rows.map(r=>`<div><dt><code>${esc(r[0])}</code></dt><dd>${esc(r[1])}</dd></div>`).join('')+'</dl>';}
+function nextLabel(t){
+  const l=LIST[t.desk];if(l.some(x=>!isDone(x)))return'Next ticket';
+  return DESKS.some(d=>LIST[d.id].some(x=>!isDone(x)))?'Desk cleared. Go to the next desk':'';
+}
+function headHTML(t){return`<div class="tk-head"><span class="tk-id">${t.no}</span><span>${esc(t.from)}</span><span class="tk-state${isDone(t)?' closed':''}">${isDone(t)?'Closed +'+save.done[t.id]+' XP':'Open'}</span></div><h2>${esc(t.t)}</h2>`;}
+function renderCard(){
+  const d=save.desk,t=cur(d);let h=headHTML(t);
+  if(isShell(d)){
+    h+=`<p class="tk-ask">${esc(t.ask)}</p>${learnHTML(t.learnS)}<p class="goal"><b>Your job</b>${esc(t.goal)}</p>`;
+    if(!isDone(t)){
+      const n=save.hints[t.id]||0;
+      h+=`<div class="tk-actions">${n<2?`<button type="button" class="btn ghost" data-act="hint">${n?'Show the answer':'Hint'} (−25 XP)</button>`:''}`+
+        `${n>=1?`<p class="hint">${esc(t.hint)}</p>`:''}</div>`;
+      if(n>=2)h+=`<p class="hint">Type this: ${t.ansS.map(c=>`<code>${esc(c)}</code>`).join(' then ')}</p>`;
+    }else{
+      const nl=nextLabel(t);
+      h+=`<div class="done-box"><p class="won">Ticket closed.</p><div><h3 class="sec-h">Same job on every machine</h3><div class="ros-wrap"><table class="ros">`+
+        SHELLS.map(s=>{const a=pick(t.ans,s);return`<tr class="${s===d?'here':''}"><th scope="row">${SHLABEL[s]}</th><td>${a?a.map(c=>`<code>${esc(c)}</code>`).join('<br>'):'n/a'}</td></tr>`;}).join('')+
+        `</table></div></div>${nl?`<div class="tk-actions"><button type="button" class="btn" data-act="next">${nl}</button></div>`:'<p class="won">Every ticket is closed. The queue is empty.</p>'}</div>`;
+    }
+  }else{
+    if(!order[t.id]){const o=t.opts.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}order[t.id]=o;}
+    const w=wrong[t.id]||(wrong[t.id]=new Set()),dn=isDone(t);
+    h+=`<p class="tk-ask">${esc(t.scene)}</p>${t.code?`<pre class="snip">${esc(t.code)}</pre>`:''}<p class="qq">${esc(t.q)}</p><div class="opts">`+
+      order[t.id].map((oi,n)=>{const cls=dn&&oi===0?' right':w.has(oi)?' wrong':'';return`<button type="button" class="opt${cls}" data-opt="${oi}" ${dn||w.has(oi)?'disabled':''}><i>${'ABCD'[n]}</i><span>${esc(t.opts[oi])}</span></button>`;}).join('')+'</div>';
+    if(dn){const nl=nextLabel(t);h+=`<div class="done-box"><p class="why">${esc(t.why)}</p><p class="rule"><span>Take away</span>${esc(t.rule)}</p>${nl?`<div class="tk-actions"><button type="button" class="btn" data-act="next">${nl}</button></div>`:'<p class="won">Every ticket is closed. The queue is empty.</p>'}</div>`;}
+    else if(w.size)h+=`<p class="miss" role="status">Not that one. Read the ${t.code?'snippet':'situation'} again and pick another.</p>`;
+  }
+  $('card').innerHTML=`<article class="ticket">${h}</article>`;
+}
+function renderStage(){
+  const d=save.desk,st=$('stage');
+  $('keys').hidden=!isShell(d);
+  if(!isShell(d)){st.replaceChildren();return;}
+  const T=terms[d]||makeTerm(d);
+  if(st.firstChild!==T.el)st.replaceChildren(T.el);
+  T.screen.scrollTop=T.screen.scrollHeight;
+}
+function renderAll(){$('app').dataset.desk=save.desk;renderTop();renderDesks();renderQueue();renderCard();renderStage();}
+
+function makeTerm(shell){
+  const S=newMachine(shell),d=DESKS.find(x=>x.id===shell);
+  const el=document.createElement('div');el.className='term';el.dataset.shell=shell;
+  el.innerHTML=`<div class="term-bar"><b>${d.name}</b><span>${d.kind} · ${d.sub}</span><button type="button" data-act="wipe">Reset machine</button></div><div class="screen" role="log" aria-label="Terminal output"></div><form class="line"><label for="in-${shell}"></label><input id="in-${shell}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Type a command"></form>`;
+  const T={el,S,shell,screen:el.querySelector('.screen'),input:el.querySelector('input'),label:el.querySelector('label'),hi:0};
+  terms[shell]=T;
+  T.label.textContent=prompt(S);
+  out(T,'note',shell==='ps'?'PowerShell 7.4\nSimulated Windows PC "frost". Type commands below and press Enter.':shell==='mac'?'Simulated MacBook "tide", running zsh. Type commands below and press Enter.':'Simulated Linux server "ember", running bash. Type commands below and press Enter.');
+  el.querySelector('form').addEventListener('submit',e=>{e.preventDefault();submit(T);});
+  T.screen.addEventListener('click',()=>{if(!String(getSelection()))T.input.focus({preventScroll:true});});
+  el.querySelector('[data-act="wipe"]').addEventListener('click',()=>{
+    const N=newMachine(shell);Object.assign(S,N);T.screen.innerHTML='';out(T,'note','Machine reset to its starting state.');
+    const t=cur(shell);if(!isDone(t))prepTicket(S,t);T.label.textContent=prompt(S);T.input.focus({preventScroll:true});
+  });
+  T.input.addEventListener('keydown',e=>{
+    if(e.key==='ArrowUp'){if(T.hi>0){T.hi--;T.input.value=S.hist[T.hi]||'';}e.preventDefault();}
+    else if(e.key==='ArrowDown'){if(T.hi<S.hist.length){T.hi++;T.input.value=S.hist[T.hi]||'';}e.preventDefault();}
+    else if(e.key==='Tab'&&T.input.value.trim()){e.preventDefault();complete1(T);}
+    else if(e.key==='l'&&e.ctrlKey){e.preventDefault();T.screen.innerHTML='';}
+  });
+  return T;
+}
+function out(T,k,t){const d=document.createElement('div');d.className=k;d.textContent=t;T.screen.appendChild(d);}
+function complete1(T){
+  const v=T.input.value,m=v.match(/(\S*)$/),tok=m[1];if(!tok)return;
+  const cut=Math.max(tok.lastIndexOf('/'),tok.lastIndexOf('\\'));
+  const dir=tok.slice(0,cut+1),pre=tok.slice(cut+1);
+  const n=look(T.S,dir||'.').n;if(!n||n.t!=='d')return;
+  const ci=T.S.shell!=='linux';
+  const hits=Object.keys(n.c).filter(k=>ci?k.toLowerCase().startsWith(pre.toLowerCase()):k.startsWith(pre)).filter(k=>pre.startsWith('.')||!k.startsWith('.')).sort();
+  if(!hits.length)return;
+  let fill;
+  if(hits.length===1)fill=hits[0]+(n.c[hits[0]].t==='d'?(T.S.shell==='ps'?'\\':'/'):'');
+  else{fill=hits[0];for(const h of hits)while(!(ci?h.toLowerCase().startsWith(fill.toLowerCase()):h.startsWith(fill)))fill=fill.slice(0,-1);
+    if(fill.length<=pre.length){out(T,'note',hits.join('  '));T.screen.scrollTop=T.screen.scrollHeight;return;}}
+  T.input.value=v.slice(0,v.length-tok.length)+dir+fill;
+}
+function submit(T){
+  const S=T.S,line=T.input.value,t=cur(T.shell);T.input.value='';
+  if(!line.trim()){if(isDone(t))goNext();return;}
+  const c=document.createElement('div');c.className='cmd';c.innerHTML='<b>'+esc(prompt(S))+'</b>'+esc(line);T.screen.appendChild(c);
+  S.hist.push(line);T.hi=S.hist.length;
+  let r;try{r=runLine(S,line.trim());}catch(e){r={out:[{k:'err',t:'The simulator tripped over that command. Try a simpler form.'}],ops:[],did:()=>false};}
+  if(r.clear)T.screen.innerHTML='';
+  r.out.forEach(o=>out(T,o.k,o.t));
+  T.label.textContent=prompt(S);
+  let ok=false;try{ok=!isDone(t)&&t.ok(S,r);}catch(e){}
+  if(ok){closeTicket(t,100-25*(save.hints[t.id]||0));out(T,'win',`Ticket ${t.no} closed. Press Enter for the next one.`);}
+  T.screen.scrollTop=T.screen.scrollHeight;
+}
+function closeTicket(t,xp){save.done[t.id]=Math.max(xp,25);persist();renderTop();renderDesks();renderQueue();renderCard();}
+function openTicket(d,i,focus){
+  save.desk=d;save.at[d]=Math.max(0,Math.min(i,LIST[d].length-1));persist();
+  const t=cur(d);
+  if(isShell(d)){
+    const T=terms[d]||makeTerm(d);
+    if(opened[d]!==t.id){
+      opened[d]=t.id;
+      if(!isDone(t)){prepTicket(T.S,t);T.label.textContent=prompt(T.S);}
+      out(T,'sep',`── ticket ${t.no}: ${t.t} ──`);
+    }
+  }
+  renderAll();
+  if(focus&&isShell(d)&&matchMedia('(pointer:fine)').matches)terms[d].input.focus({preventScroll:true});
+}
+function goNext(){
+  const d=save.desk,l=LIST[d],i0=idx(d);
+  for(let k=1;k<=l.length;k++){const j=(i0+k)%l.length;if(!isDone(l[j])){openTicket(d,j,true);return;}}
+  const di=DESKS.findIndex(x=>x.id===d);
+  for(let k=1;k<DESKS.length;k++){const nd=DESKS[(di+k)%DESKS.length].id;const j=LIST[nd].findIndex(x=>!isDone(x));if(j>=0){openTicket(nd,j,true);return;}}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.skin){setSkin(b.dataset.skin,true);return;}
+  if(b.dataset.go){openTicket(b.dataset.go,idx(b.dataset.go),true);return;}
+  if(b.dataset.i!=null){openTicket(save.desk,+b.dataset.i,true);return;}
+  if(b.dataset.opt!=null){
+    const t=cur(save.desk),oi=+b.dataset.opt;
+    if(oi===0){const n=(wrong[t.id]||new Set()).size;closeTicket(t,[100,60,30,30][n]);}
+    else{(wrong[t.id]||(wrong[t.id]=new Set())).add(oi);renderCard();}
+    return;
+  }
+  const act=b.dataset.act;
+  if(act==='hint'){const t=cur(save.desk);save.hints[t.id]=Math.min(2,(save.hints[t.id]||0)+1);persist();renderCard();}
+  else if(act==='next')goNext();
+  else if(act==='reset'){$('restart').innerHTML='Erase all progress? <button type="button" data-act="reset-yes">Yes, start over</button> · <button type="button" data-act="reset-no">Keep it</button>';}
+  else if(act==='reset-no'||act==='reset-yes'){
+    $('restart').innerHTML='<button type="button" data-act="reset">Start over</button>';
+    if(act==='reset-yes'){
+      save={done:{},hints:{},desk:'linux',at:{}};persist();
+      for(const k of Object.keys(terms))delete terms[k];
+      for(const o of[opened,order,wrong,tries])for(const k of Object.keys(o))delete o[k];
+      openTicket('linux',0,false);
+    }
+  }
+});
+function setSkin(k,store){
+  if(k!=='cyber'&&k!=='authentic')k='shift';
+  if(k==='shift')delete document.documentElement.dataset.skin;else document.documentElement.dataset.skin=k;
+  document.querySelectorAll('#skins button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.skin===k)));
+  if(store){try{localStorage.setItem('night-shift-skin',k);}catch(e){}}
+}
+setSkin(document.documentElement.dataset.skin||'shift',false);
+function start(data){
+  let s=data&&data.done?data:null;
+  if(!s){try{s=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}}
+  if(s&&s.done){save={done:s.done||{},hints:s.hints||{},desk:LIST[s.desk]?s.desk:'linux',at:s.at||{}};
+    for(const k of Object.keys(save.done))if(!DESKS.some(d=>LIST[d.id].some(t=>t.id===k)))delete save.done[k];}
+  openTicket(save.desk,idx(save.desk),false);
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>save);
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+</script>
+</body>
+</html>

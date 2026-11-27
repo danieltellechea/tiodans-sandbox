@@ -72,16 +72,391 @@ details summary{font-weight:700;cursor:pointer}
 .map code{font-family:var(--body);font-weight:700;font-size:14px;white-space:nowrap}
 .note{font-size:14px;opacity:.8;margin:12px 0 0}
 
-/* NOTE: This is a truncated version for the tool call limit. Full file will be pushed in a follow-up if needed. */
+/* ---------- race ---------- */
+.hud{display:flex;align-items:center;gap:12px;color:var(--paper)}
+.hud .stat{font-family:var(--display);font-size:26px;font-variant-numeric:tabular-nums;min-width:3ch}
+.hud small{display:block;font-family:var(--body);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.timer{flex:1;height:22px;border-radius:12px;background:#07353c;border:3px solid var(--ink);overflow:hidden}
+.timer i{display:block;height:100%;background:var(--sun);width:100%}
+.timer.low i{background:var(--hibiscus)}
+.lanes{display:flex;flex-direction:column;gap:5px;background:var(--ink);border-radius:18px;padding:8px}
+.lane{position:relative;height:36px;border-radius:10px;background:
+  repeating-linear-gradient(90deg,transparent 0 22px,rgba(255,255,255,.09) 22px 30px),var(--water);overflow:hidden}
+.lane.me{background:repeating-linear-gradient(90deg,transparent 0 22px,rgba(255,255,255,.16) 22px 30px),#1aa3ad}
+.lane .who{position:absolute;left:8px;top:0;line-height:36px;font-size:13px;font-weight:700;color:#fff;opacity:.85;white-space:nowrap}
+.lane .pts{position:absolute;right:8px;top:0;line-height:36px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;font-size:15px}
+.lane .boat{position:absolute;top:2px;left:0;width:36px;height:32px;font-size:25px;line-height:32px;text-align:center;
+  transform:scaleX(-1);transition:left .45s cubic-bezier(.2,.9,.3,1)}
+.lane.me .who{color:var(--sun);opacity:1}
+.qcard{align-items:center;text-align:center;gap:10px;min-height:190px;justify-content:center;position:relative}
+.qcard.good{background:#e3ffd6}
+.qcard.bad{background:#ffe3e7}
+.qmeta{font-size:13px;font-weight:700;letter-spacing:.05em;opacity:.7}
+.q{font-family:var(--display);font-size:clamp(34px,9.5vw,60px);line-height:1.15;font-variant-numeric:tabular-nums;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.25em}
+.q .lbl{flex-basis:100%;font-family:var(--body);font-weight:700;font-size:19px}
+.slot{display:inline-block;min-width:1.7em;padding:0 .2em;border-radius:.2em;background:#fff;border:3px solid var(--ink);
+  border-bottom-width:7px;font-weight:400;min-height:1.25em}
+.slot:empty::before{content:"?";opacity:.3}
+.bad .slot{background:var(--hibiscus);color:#fff}
+.good .slot{background:var(--grass)}
+.frac{display:inline-flex;flex-direction:column;align-items:center;font-size:.78em;line-height:1.1}
+.frac span:first-child{border-bottom:5px solid var(--ink);padding:0 .15em .05em}
+.frac .slot{font-size:1em;border-bottom-width:3px;min-height:1.1em}
+.frac span:last-child{padding-top:.05em}
+.pop{position:absolute;right:16px;top:10px;font-family:var(--display);font-size:24px;color:#1c7a12}
+.count{font-family:var(--display);font-size:110px;line-height:1;color:var(--water)}
+.frames{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.frame{display:grid;grid-template-columns:repeat(5,26px);gap:3px;padding:4px;border:3px solid var(--ink);border-radius:8px;background:#fff}
+.frame i,.array i{width:26px;height:26px;border-radius:50%;background:var(--mist)}
+.frame i.on,.array i{background:var(--water)}
+.array{display:grid;gap:6px;justify-content:center}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pad button,.cmp button{font-family:var(--display);font-size:30px;height:62px;border-radius:16px;border:3px solid var(--ink);
+  background:var(--paper);box-shadow:0 4px 0 var(--ink)}
+.pad button:active,.cmp button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.pad .enter{background:var(--sun);grid-row:span 2;height:auto}
+.pad .wide{grid-column:span 2}
+.pad button:disabled{opacity:.35}
+.cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cmp button{height:96px;font-size:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.cmp small{font-family:var(--body);font-size:13px;font-weight:700;margin-top:6px}
+.quit{align-self:center;background:none;border:0;color:var(--paper);text-decoration:underline;font-size:15px;padding:8px}
+
+/* ---------- results ---------- */
+.place{font-size:clamp(34px,9vw,56px);color:var(--sun);text-shadow:0 4px 0 var(--ink);line-height:1}
+.sub{color:var(--paper);margin:6px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.tile{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 12px}
+.tile b{display:block;font-family:var(--display);font-weight:400;font-size:32px;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.board{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.board li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:#fff;border:2px solid var(--mist);font-variant-numeric:tabular-nums}
+.board li.me{background:var(--sun);border-color:var(--ink);font-weight:700}
+.board .n{font-family:var(--display);width:1.4em}
+.board .s{margin-left:auto;font-weight:700}
+.missed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.missed li{display:flex;flex-wrap:wrap;align-items:center;gap:.3em;font-family:var(--display);font-size:24px;padding:8px 12px;border-radius:12px;background:#fff;border:2px solid var(--mist)}
+.missed .lbl{flex-basis:100%;font-family:var(--body);font-size:14px;font-weight:700}
+.missed .slot{background:var(--grass);border-width:2px;border-bottom-width:4px}
+.missed small{font-family:var(--body);font-size:13px;font-weight:700;opacity:.7;margin-left:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:420px){.pad button{height:56px}.card{padding:14px}}
 </style>
 </head>
 <body>
 <main>
+
+<!-- HOME -->
+<section id="home" style="display:contents">
   <header class="masthead">
     <div class="logo">Glades <span>Dash</span></div>
-    <p class="tag">Race a boat through the Everglades. Answer math questions to go faster.</p>
+    <p class="tag">Race your boat through the Everglades. Every right answer makes you go faster.</p>
   </header>
-  <p class="note">Full live version is at <a href="https://gladesdash.tiodans.dev">gladesdash.tiodans.dev</a>. This is the published build.</p>
+
+  <div class="card">
+    <div class="field">
+      <label for="name">Racer name</label>
+      <input id="name" maxlength="14" placeholder="Captain" autocomplete="off">
+    </div>
+    <div class="field">
+      <span class="legend">Pick your racer</span>
+      <div class="row avatar" id="avatars"></div>
+    </div>
+    <div class="field">
+      <span class="legend">Grade</span>
+      <div class="row grade" id="grades"></div>
+    </div>
+    <div class="field">
+      <span class="legend">Skill</span>
+      <div class="skills" id="skills"></div>
+    </div>
+    <div class="field">
+      <span class="legend">Race length</span>
+      <div class="row" id="durs"></div>
+    </div>
+    <div class="field">
+      <span class="legend">Rivals</span>
+      <div class="row" id="rivals"></div>
+    </div>
+    <button class="go" id="start">Start the race</button>
+    <button class="plain" id="sound" aria-pressed="true">Sound: on</button>
+  </div>
+
+  <details class="card">
+    <summary>For teachers and parents: the Florida B.E.S.T. benchmarks behind each skill</summary>
+    <div class="map" id="map"></div>
+    <p class="note">Collier County Public Schools teaches Florida's B.E.S.T. Standards for Mathematics. Each skill names the benchmark it practices. Rivals are computer racers, not other students.</p>
+  </details>
+</section>
+
+<!-- RACE -->
+<section id="race" hidden style="display:contents">
+  <div class="hud">
+    <div><div class="stat" id="clock">60</div><small>seconds</small></div>
+    <div class="timer" id="timer"><i id="bar"></i></div>
+    <div style="text-align:right"><div class="stat" id="streak">0</div><small>in a row</small></div>
+  </div>
+  <div class="lanes" id="lanes"></div>
+  <div class="card qcard" id="qcard">
+    <div class="qmeta" id="qmeta"></div>
+    <div id="visual"></div>
+    <div class="q" id="q"></div>
+    <div class="pop" id="pop"></div>
+  </div>
+  <div class="pad" id="pad">
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="back" aria-label="Erase">⌫</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="enter" class="enter">Go</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="0" class="wide">0</button><button data-k="." id="dot">.</button>
+  </div>
+  <div class="cmp" id="cmp" hidden>
+    <button data-c="&lt;">&lt;<small>is less than</small></button>
+    <button data-c="=">=<small>is equal to</small></button>
+    <button data-c="&gt;">&gt;<small>is greater than</small></button>
+  </div>
+  <button class="quit" id="quit">Stop race</button>
+</section>
+
+<!-- RESULTS -->
+<section id="results" hidden style="display:contents">
+  <header class="masthead">
+    <h1 class="place" id="place"></h1>
+    <p class="sub" id="sub"></p>
+  </header>
+  <div class="card">
+    <div class="tiles" id="tiles"></div>
+    <ol class="board" id="board"></ol>
+    <button class="go" id="again">Race again</button>
+    <button class="plain" id="change">Change grade or skill</button>
+  </div>
+  <div class="card" id="missedCard">
+    <h2 id="missedTitle">Practice these</h2>
+    <ul class="missed" id="missed"></ul>
+  </div>
+</section>
+
 </main>
+<script>
+//<gen>
+const R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const pick=a=>a[R(0,a.length-1)];
+const N=n=>n.toLocaleString('en-US',{maximumFractionDigits:3});
+const B='<b class="slot"></b>';
+const F=(n,d)=>`<span class="frac"><span>${n}</span><span>${d}</span></span>`;
+const L=t=>`<span class="lbl">${t}</span>`;
+const frames=n=>{let h='<div class="frames">';for(let f=0;f<Math.ceil(n/10);f++){h+='<div class="frame">';for(let i=0;i<10;i++)h+=`<i${f*10+i<n?' class="on"':''}></i>`;h+='</div>';}return h+'</div>';};
+const array=(r,c)=>`<div class="array" style="grid-template-columns:repeat(${c},26px)">${'<i></i>'.repeat(r*c)}</div>`;
+
+const addQ=(a,b)=>({q:`${N(a)} + ${N(b)} = ${B}`,a:a+b});
+const subQ=(a,b)=>({q:`${N(a)} − ${N(b)} = ${B}`,a:a-b});
+const cmpQ=(a,b)=>({q:`${N(a)} ${B} ${N(b)}`,a:a<b?'<':a>b?'>':'=',cmp:true});
+function addSub(lo,hi){const a=R(lo,hi),b=R(lo,hi);return R(0,1)?addQ(a,b):subQ(a+b,a);}
+function within10(){if(R(0,1)){const a=R(0,10);return addQ(a,R(0,10-a));}const s=R(1,10);return subQ(s,R(0,s));}
+function moreLess(n,steps){const d=pick(steps);return{q:`${L(`${N(Math.abs(d))} ${d>0?'more':'less'} than ${N(n)} is`)}${B}`,a:n+d};}
+function roundQ(n,place,name){return{q:`${L(`Round to the nearest ${name}`)}${N(n)} → ${B}`,a:Math.round(n/place)*place};}
+function missing(a,b,s,opA,opB){ // a op b = s, hide a or b
+  return R(0,1)?{q:`${N(a)} ${opA} ${B} = ${N(s)}`,a:b}:{q:`${B} ${opA} ${N(b)} = ${N(s)}`,a:a};}
+function decAddSub(a,b,scale){if(a===b)b+=1;if(R(0,1))return{q:`${N(a/scale)} + ${N(b/scale)} = ${B}`,a:(a+b)/scale};
+  const hi=Math.max(a,b),lo=Math.min(a,b);return{q:`${N(hi/scale)} − ${N(lo/scale)} = ${B}`,a:(hi-lo)/scale};}
+
+const GRADES=[
+{id:'K',name:'Kindergarten',skills:[
+ {id:'count',name:'Count the dots',code:'MA.K.NSO.1.1',par:6,gen(){const n=R(1,20);return{v:frames(n),q:`${L('How many dots?')}${B}`,a:n};}},
+ {id:'next',name:'What comes next?',code:'MA.K.NSO.2.1',par:6,gen(){if(R(0,3)===0){const t=R(1,6)*10;return{q:`${t}, ${t+10}, ${t+20}, ${B}`,a:t+30};}const s=R(1,96);return{q:`${s}, ${s+1}, ${s+2}, ${B}`,a:s+3};}},
+ {id:'cmp',name:'Compare to 20',code:'MA.K.NSO.2.3',par:5,gen(){const a=R(0,20);return cmpQ(a,R(0,4)?R(0,20):a);}},
+ {id:'make10',name:'Make 10',code:'MA.K.AR.1.1',par:5,gen(){const a=R(1,9);return{q:`${a} + ${B} = 10`,a:10-a};}},
+ {id:'add10',name:'Add and subtract to 10',code:'MA.K.NSO.3.2',par:6,gen:within10}]},
+{id:'1',name:'Grade 1',skills:[
+ {id:'facts10',name:'Fast facts to 10',code:'MA.1.NSO.2.1',par:4,gen:within10},
+ {id:'to20',name:'Add and subtract to 20',code:'MA.1.NSO.2.2',par:6,gen:()=>addSub(2,10)},
+ {id:'ml',name:'1 or 10 more and less',code:'MA.1.NSO.2.3',par:6,gen:()=>moreLess(R(11,89),[1,-1,10,-10])},
+ {id:'cmp',name:'Compare to 100',code:'MA.1.NSO.1.4',par:5,gen(){const a=R(10,99);return cmpQ(a,pick([R(10,99),R(10,99),a,(a%10)*10+Math.floor(a/10)||a]));}},
+ {id:'miss',name:'Find the missing number',code:'MA.1.AR.2.3',par:7,gen(){const a=R(1,10),b=R(1,10);return R(0,1)?missing(a,b,a+b,'+'):{q:`${a+b} − ${B} = ${a}`,a:b};}}]},
+{id:'2',name:'Grade 2',skills:[
+ {id:'facts20',name:'Fast facts to 20',code:'MA.2.NSO.2.1',par:4,gen:()=>addSub(3,10)},
+ {id:'to100',name:'Add and subtract to 100',code:'MA.2.NSO.2.3',par:11,gen(){if(R(0,1)){const a=R(11,79);return addQ(a,R(11,99-a));}const a=R(21,99);return subQ(a,R(11,a-1));}},
+ {id:'ml',name:'10 or 100 more and less',code:'MA.2.NSO.2.2',par:6,gen:()=>moreLess(R(110,889),[10,-10,100,-100])},
+ {id:'cmp',name:'Compare to 1,000',code:'MA.2.NSO.1.3',par:5,gen(){const a=R(100,989);return cmpQ(a,pick([R(100,999),a,a+pick([-10,-1,1,10])]));}},
+ {id:'round',name:'Round to the nearest ten',code:'MA.2.NSO.1.4',par:6,gen(){let n;do n=R(11,99);while(n%10===0);return roundQ(n,10,'ten');}},
+ {id:'groups',name:'Equal groups',code:'MA.2.AR.3.2',par:8,gen(){const r=R(2,5),c=R(2,5);return{v:array(r,c),q:`${L(`${r} rows of ${c}`)}${Array(r).fill(c).join(' + ')} = ${B}`,a:r*c};}}]},
+{id:'3',name:'Grade 3',skills:[
+ {id:'mult',name:'Multiplication facts',code:'MA.3.NSO.2.4',par:4.5,gen(){const a=R(2,12),b=R(2,12);return{q:`${a} × ${b} = ${B}`,a:a*b};}},
+ {id:'div',name:'Division facts',code:'MA.3.NSO.2.4',par:5,gen(){const a=R(2,12),b=R(2,12);return{q:`${a*b} ÷ ${a} = ${B}`,a:b};}},
+ {id:'to1000',name:'Add and subtract to 1,000',code:'MA.3.NSO.2.1',par:15,gen(){if(R(0,1)){const a=R(100,899);return addQ(a,R(100,999-a));}const a=R(201,999);return subQ(a,R(100,a-1));}},
+ {id:'m10',name:'Times tens and hundreds',code:'MA.3.NSO.2.3',par:6,gen(){const d=R(2,9),m=R(1,9)*pick([10,10,100]);return{q:`${d} × ${m} = ${B}`,a:d*m};}},
+ {id:'round',name:'Round to 10 or 100',code:'MA.3.NSO.1.4',par:7,gen(){const p=pick([10,100]);let n;do n=R(p+1,999);while(n%p===0);return roundQ(n,p,p===10?'ten':'hundred');}},
+ {id:'miss',name:'Find the missing factor',code:'MA.3.AR.2.3',par:6,gen(){const a=R(2,12),b=R(2,12);return R(0,2)?missing(a,b,a*b,'×'):{q:`${a*b} ÷ ${B} = ${a}`,a:b};}}]},
+{id:'4',name:'Grade 4',skills:[
+ {id:'facts',name:'Fast times and divide facts',code:'MA.4.NSO.2.1',par:4,gen(){const a=R(3,12),b=R(3,12);return R(0,1)?{q:`${a} × ${b} = ${B}`,a:a*b}:{q:`${a*b} ÷ ${a} = ${B}`,a:b};}},
+ {id:'m2',name:'Two-digit times two-digit',code:'MA.4.NSO.2.3',par:28,gen(){const a=R(12,99),b=R(11,39);return{q:`${a} × ${b} = ${B}`,a:a*b};}},
+ {id:'d1',name:'Divide by one digit',code:'MA.4.NSO.2.4',par:15,gen(){const d=R(2,9),k=R(12,199);return{q:`${N(d*k)} ÷ ${d} = ${B}`,a:k};}},
+ {id:'round',name:'Round to 10, 100 or 1,000',code:'MA.4.NSO.1.4',par:7,gen(){const p=pick([10,100,1000]);let n;do n=R(1001,9999);while(n%p===0);return roundQ(n,p,{10:'ten',100:'hundred',1000:'thousand'}[p]);}},
+ {id:'frac',name:'Fractions, same bottom number',code:'MA.4.FR.2.2',par:7,gen(){const d=pick([4,5,6,8,10,12]);if(R(0,1)){const a=R(1,d-2),b=R(1,d-1-a);return{q:`${F(a,d)} + ${F(b,d)} = ${F(B,d)}`,a:a+b};}const a=R(2,d-1),b=R(1,a-1);return{q:`${F(a,d)} − ${F(b,d)} = ${F(B,d)}`,a:a-b};}},
+ {id:'dec',name:'Decimals: add and subtract',code:'MA.4.NSO.2.7',par:12,dec:true,gen(){const g=()=>R(0,1)?R(1,99)*10:R(11,999);return decAddSub(g(),g(),100);}}]},
+{id:'5',name:'Grade 5',skills:[
+ {id:'mult',name:'Multi-digit multiplication',code:'MA.5.NSO.2.1',par:24,gen(){const[a,b]=R(0,1)?[R(101,999),R(2,9)]:[R(12,99),R(11,49)];return{q:`${a} × ${b} = ${B}`,a:a*b};}},
+ {id:'div',name:'Divide by two digits',code:'MA.5.NSO.2.2',par:22,gen(){const d=R(11,25),k=R(11,49);return{q:`${N(d*k)} ÷ ${d} = ${B}`,a:k};}},
+ {id:'dec',name:'Decimals to thousandths',code:'MA.5.NSO.2.3',par:14,dec:true,gen(){const g=()=>pick([R(1,99)*100,R(1,999)*10,R(1,9999)]);return decAddSub(g(),g(),1000);}},
+ {id:'pow',name:'Times and divide by 0.1 and 0.01',code:'MA.5.NSO.2.5',par:8,dec:true,gen(){const t=R(11,999),o=pick([['×','0.1',t/100],['×','0.01',t/1000],['÷','0.1',t],['÷','0.01',t*10]]);return{q:`${N(t/10)} ${o[0]} ${o[1]} = ${B}`,a:o[2]};}},
+ {id:'ooo',name:'Order of operations',code:'MA.5.AR.2.2',par:11,gen(){const a=R(2,9),b=R(2,9),c=R(2,9),d=R(1,9);switch(R(0,5)){
+   case 0:return{q:`${a} + ${b} × ${c} = ${B}`,a:a+b*c};
+   case 1:return{q:`(${a} + ${b}) × ${c} = ${B}`,a:(a+b)*c};
+   case 2:return{q:`${a} × ${b} − ${Math.min(d,a*b)} = ${B}`,a:a*b-Math.min(d,a*b)};
+   case 3:{const s=a*c,x=R(1,s-1);return{q:`(${x} + ${s-x}) ÷ ${c} = ${B}`,a:a};}
+   case 4:{const s=b*c+R(1,20);return{q:`${s} − ${b} × ${c} = ${B}`,a:s-b*c};}
+   default:return{q:`${a} × (${b} + ${c}) − ${d} = ${B}`,a:a*(b+c)-d};}}},
+ {id:'frac',name:'Fractions, different bottom numbers',code:'MA.5.FR.2.1',par:15,gen(){for(;;){const d1=pick([2,3,4,5,6]),k=pick([2,3]),d2=d1*k,a=R(1,d1-1),b=R(1,d2-1);
+   if(R(0,1))return{q:`${F(a,d1)} + ${F(b,d2)} = ${F(B,d2)}`,a:a*k+b};
+   if(a*k>b)return{q:`${F(a,d1)} − ${F(b,d2)} = ${F(B,d2)}`,a:a*k-b};
+   if(b>a*k)return{q:`${F(b,d2)} − ${F(a,d1)} = ${F(B,d2)}`,a:b-a*k};}}},
+ {id:'round',name:'Round decimals',code:'MA.5.NSO.1.5',par:8,dec:true,gen(){let m;do m=R(1001,9999);while(m%10===0);const o=pick([['whole number',Math.round(m/1000)],['tenth',Math.round(m/100)/10],['hundredth',Math.round(m/10)/100]]);return{q:`${L(`Round to the nearest ${o[0]}`)}${N(m/1000)} → ${B}`,a:o[1]};}}]}
+];
+//</gen>
+
+const $=id=>document.getElementById(id);
+const AVATARS=['🚤','🐬','🦀','🐸','🦜','🐙'];
+const BOTS=[{name:'Gator Gus',icon:'🐊',mult:.95,acc:.93},{name:'Flo Mingo',icon:'🦩',mult:1.2,acc:.9},{name:'Turbo Turtle',icon:'🐢',mult:1.55,acc:.85}];
+const RIVALS={Chill:1.45,Steady:1,Speedy:.72};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let best=store.get('gd-best',{});
+let S=Object.assign({grade:'3',skill:'mix',dur:60,rivals:'Steady',name:'',avatar:'🚤',sound:true},store.get('gd-set',{}));
+let G=null;
+
+/* ---------- sound ---------- */
+let AC=null;
+function beep(f,d,type='triangle',when=0){if(!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime+when);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+when+d);o.connect(g).connect(AC.destination);o.start(AC.currentTime+when);o.stop(AC.currentTime+when+d);}catch(e){}}
+
+/* ---------- home ---------- */
+const gradeOf=()=>GRADES.find(g=>g.id===S.grade)||GRADES[3];
+function chips(el,items,cur,on){el.innerHTML='';items.forEach(([val,label])=>{const b=document.createElement('button');b.className='chip';b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(val===cur));b.onclick=()=>on(val);el.appendChild(b);});}
+function renderHome(){
+  chips($('avatars'),AVATARS.map(a=>[a,a]),S.avatar,v=>{S.avatar=v;renderHome();});
+  chips($('grades'),GRADES.map(g=>[g.id,g.id]),S.grade,v=>{S.grade=v;S.skill='mix';renderHome();});
+  chips($('durs'),[[30,'30 seconds'],[60,'1 minute'],[90,'90 seconds'],[120,'2 minutes']],S.dur,v=>{S.dur=v;renderHome();});
+  chips($('rivals'),Object.keys(RIVALS).map(k=>[k,k]),S.rivals,v=>{S.rivals=v;renderHome();});
+  const g=gradeOf(),el=$('skills');el.innerHTML='';
+  [{id:'mix',name:'Mix it up',code:`All ${g.name} skills`},...g.skills].forEach(s=>{
+    const b=document.createElement('button');b.className='skill';b.type='button';b.setAttribute('aria-pressed',String(s.id===S.skill));
+    const bs=best[g.id+':'+s.id];
+    b.innerHTML=`<b>${s.name}</b><small>${s.code}</small>${bs?`<span class="best">Best: ${N(bs)}</span>`:''}`;
+    b.onclick=()=>{S.skill=s.id;renderHome();};el.appendChild(b);});
+  $('sound').textContent='Sound: '+(S.sound?'on':'off');$('sound').setAttribute('aria-pressed',String(S.sound));
+  store.set('gd-set',S);
+}
+$('map').innerHTML=GRADES.map(g=>`<div><h3>${g.name}</h3><ul>${g.skills.map(s=>`<li><span>${s.name}</span><code>${s.code}</code></li>`).join('')}</ul></div>`).join('');
+$('name').value=S.name;
+$('name').oninput=e=>{S.name=e.target.value.trim();store.set('gd-set',S);};
+$('sound').onclick=()=>{S.sound=!S.sound;renderHome();beep(660,.12);};
+function show(id){['home','race','results'].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0);}
+
+/* ---------- race ---------- */
+const weight=par=>Math.max(1,Math.min(4,par/5));
+function startRace(){
+  const g=gradeOf(),pool=S.skill==='mix'?g.skills:g.skills.filter(s=>s.id===S.skill);
+  const avgPar=pool.reduce((t,s)=>t+s.par,0)/pool.length;
+  G={pool,avgPar,score:0,streak:0,bestStreak:0,right:0,wrong:0,missed:[],buf:'',cur:null,locked:true,over:false,
+     bots:BOTS.map(b=>({...b,score:0,nextAt:0})),timers:[]};
+  $('dot').disabled=!pool.some(s=>s.dec);
+  $('lanes').innerHTML=[{name:S.name||'You',icon:S.avatar,me:true},...G.bots].map((r,i)=>
+    `<div class="lane${r.me?' me':''}"><span class="who">${esc(r.name)}</span><span class="boat" id="boat${i}">${r.icon}</span><span class="pts" id="pts${i}">0</span></div>`).join('');
+  $('streak').textContent='0';$('clock').textContent=S.dur;$('bar').style.width='100%';$('timer').classList.remove('low');
+  $('visual').innerHTML='';$('qmeta').textContent='Get ready';$('pop').textContent='';$('qcard').className='card qcard';
+  $('pad').hidden=false;$('cmp').hidden=true;
+  show('race');
+  let n=3;const tick=()=>{if(!G||G.over)return;if(n>0){$('q').innerHTML=`<span class="count">${n}</span>`;beep(440,.12);n--;G.timers.push(setTimeout(tick,750));}else{beep(880,.3);begin();}};tick();
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function interval(b){return G.avgPar*1000*b.mult*RIVALS[S.rivals]*(.75+Math.random()*.55);}
+function begin(){
+  const now=performance.now();G.start=now;G.endAt=now+S.dur*1000;G.locked=false;
+  G.bots.forEach(b=>b.nextAt=now+interval(b));
+  nextQ();G.raf=requestAnimationFrame(loop);
+}
+function loop(now){
+  if(!G||G.over)return;
+  const left=Math.max(0,G.endAt-now);
+  $('bar').style.width=(left/(S.dur*10))+'%';$('clock').textContent=Math.ceil(left/1000);
+  $('timer').classList.toggle('low',left<10000);
+  let moved=false;const w=weight(G.avgPar);
+  G.bots.forEach(b=>{while(now>=b.nextAt){if(Math.random()<b.acc){b.score+=Math.round(w*(100+R(15,80)))+10*R(0,6);moved=true;b.nextAt+=interval(b);}else b.nextAt+=interval(b)+1300;}});
+  if(moved)lanes();
+  if(left<=0)return finish();
+  G.raf=requestAnimationFrame(loop);
+}
+function lanes(){
+  const all=[G.score,...G.bots.map(b=>b.score)],goal=Math.max(...all,weight(G.avgPar)*500)*1.04;
+  all.forEach((s,i)=>{$('boat'+i).style.left=`calc(${(s/goal*100).toFixed(1)}% - ${(s/goal*36).toFixed(0)}px)`;$('pts'+i).textContent=N(s);});
+}
+function nextQ(){
+  if(!G||G.over)return;
+  const sk=pick(G.pool),q=sk.gen();G.cur={...q,par:sk.par,code:sk.code,name:sk.name};G.buf='';G.locked=false;G.qStart=performance.now();
+  $('qcard').className='card qcard';$('pop').textContent='';
+  $('qmeta').textContent=`${sk.name} · ${sk.code}`;
+  $('visual').innerHTML=q.v||'';$('q').innerHTML=q.q;
+  $('pad').hidden=!!q.cmp;$('cmp').hidden=!q.cmp;
+}
+function paintBuf(){const s=$('q').querySelector('.slot');if(s)s.textContent=G.buf;}
+function key(k){
+  if(!G||G.locked||G.over||!G.cur)return;
+  if(G.cur.cmp){if(k==='<'||k==='>'||k==='=')answer(k);return;}
+  if(k==='back')G.buf=G.buf.slice(0,-1);
+  else if(k==='enter'){if(G.buf&&G.buf!=='.')answer(parseFloat(G.buf));return;}
+  else if(k==='.'){if(!$('dot').disabled&&!G.buf.includes('.')&&G.buf.length<7)G.buf+='.';}
+  else if(/^\d$/.test(k)&&G.buf.length<8)G.buf+=k;
+  paintBuf();
+}
+function answer(v){
+  const c=G.cur,ok=c.cmp?v===c.a:Math.abs(v-c.a)<1e-9;G.locked=true;
+  if(c.cmp)$('q').querySelector('.slot').textContent=v;
+  if(ok){
+    const t=(performance.now()-G.qStart)/1000;
+    const pts=Math.round(weight(c.par)*(100+100*Math.max(0,1-t/(c.par*1.5))))+10*Math.min(G.streak,10);
+    G.score+=pts;G.streak++;G.right++;G.bestStreak=Math.max(G.bestStreak,G.streak);
+    $('qcard').classList.add('good');$('pop').textContent='+'+pts;beep(660,.08);beep(990,.12,'triangle',.08);
+    G.timers.push(setTimeout(nextQ,280));
+  }else{
+    G.streak=0;G.wrong++;G.missed.push(c);
+    $('qcard').classList.add('bad');$('pop').textContent='';beep(180,.25,'sawtooth');
+    G.timers.push(setTimeout(()=>{if(!G||G.over)return;$('qcard').className='card qcard good';$('q').querySelector('.slot').textContent=c.cmp?c.a:N(c.a);$('qmeta').textContent='The answer is';},550));
+    G.timers.push(setTimeout(nextQ,1900));
+  }
+  $('streak').textContent=G.streak;lanes();
+}
+function stop(){if(!G)return;G.over=true;cancelAnimationFrame(G.raf);G.timers.forEach(clearTimeout);}
+function finish(){
+  stop();beep(523,.15);beep(659,.15,'triangle',.15);beep(784,.3,'triangle',.3);
+  const me={name:S.name||'You',icon:S.avatar,score:G.score,me:true};
+  const all=[me,...G.bots].sort((a,b)=>b.score-a.score),rank=all.indexOf(me)+1;
+  const k=S.grade+':'+S.skill,isBest=G.score>(best[k]||0);
+  if(isBest){best[k]=G.score;store.set('gd-best',best);}
+  $('place').textContent=['You won the dash!','2nd place. So close!','3rd place. Nice racing!','4th place. Race again?'][rank-1];
+  const g=gradeOf(),sk=S.skill==='mix'?'Mix it up':g.skills.find(s=>s.id===S.skill).name;
+  $('sub').textContent=`${g.name} · ${sk}`+(isBest&&G.score?' · New best score!':'');
+  const tries=G.right+G.wrong;
+  $('tiles').innerHTML=[['Score',N(G.score)],['Correct',G.right],['Accuracy',tries?Math.round(G.right/tries*100)+'%':'–'],['Best streak',G.bestStreak]].map(t=>`<div class="tile"><b>${t[1]}</b><span>${t[0]}</span></div>`).join('');
+  $('board').innerHTML=all.map((r,i)=>`<li class="${r.me?'me':''}"><span class="n">${i+1}</span><span>${r.icon}</span><span>${esc(r.name)}</span><span class="s">${N(r.score)}</span></li>`).join('');
+  $('missedCard').hidden=!tries;
+  if(G.missed.length){$('missedTitle').textContent='Practice these';
+    const seen=new Set();$('missed').innerHTML=G.missed.filter(c=>!seen.has(c.q)&&seen.add(c.q)).slice(0,8).map(c=>`<li>${c.cmp?c.q.replace(B,`<b class="slot">${esc(c.a)}</b>`):c.q.replace(B,`<b class="slot">${N(c.a)}</b>`)}<small>${c.code}</small></li>`).join('');
+  }else{$('missedTitle').textContent='No misses. Clean run!';$('missed').innerHTML='';}
+  show('results');
+}
+
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.k);});
+$('cmp').addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.c);});
+document.addEventListener('keydown',e=>{
+  if($('race').hidden||e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key==='Enter'?'enter':e.key==='Backspace'?'back':e.key;
+  if(/^[\d.<>=]$/.test(k)||k==='enter'||k==='back'){e.preventDefault();key(k);}
+});
+$('start').onclick=startRace;$('again').onclick=startRace;
+$('change').onclick=()=>{renderHome();show('home');};
+$('quit').onclick=()=>{stop();renderHome();show('home');};
+
+function boot(data){if(data&&data.S)S=Object.assign(S,data.S);$('name').value=S.name;renderHome();show('home');}
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+</script>
 </body>
 </html>
