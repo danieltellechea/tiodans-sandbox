@@ -2,6 +2,8 @@
 
 Live demos and projects by Danny Tellechea.
 
+![Danny Tellechea](images/danny-profile.jpg)
+
 **Public sandbox:** [https://tiodans.dev](https://tiodans.dev)
 
 ## Demos
